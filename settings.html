@@ -20,7 +20,6 @@
   .grid > label { font-style: italic; color: var(--mb-dim); }
   .src { font-size: .9em; }
   nav.links { display: flex; gap: 16px; flex-wrap: wrap; }
-  .checks { display: flex; flex-direction: column; gap: 6px; }
   #confirm h1 { margin: 0 0 8px; font-size: 1.25rem; }
   @media (max-width: 640px) {
     .grid { grid-template-columns: minmax(0, 1fr); gap: 4px; }
@@ -90,15 +89,6 @@
       <span class="muted">frames per second; 60 is normal speed</span>
     </div>
     <p class="help">Stored in <code>app.cfg</code> and enforced by the port's frame pacer.</p>
-  </fieldset>
-
-  <fieldset>
-    <legend>Startup options</legend>
-    <div class="checks">
-      <label class="check"><input type="checkbox" id="cpuPriority"> Increase CPU priority (Windows flag)</label>
-      <label class="check"><input type="checkbox" id="noFpsTitle"> Disable FPS counter in title bar</label>
-      <label class="check"><input type="checkbox" id="noPreload"> Disable pre-loading of battle data</label>
-    </div>
   </fieldset>
 </section>
 

@@ -103,9 +103,6 @@ function readForm() {
     colorDepth: radio('colorDepth') ? Number(radio('colorDepth')) : 32,
     textureColorDepth: radio('textureColorDepth') ? Number(radio('textureColorDepth')) : 32,
     frameRate: Number.isFinite(rate) ? rate : 60,
-    cpuPriority: $('cpuPriority').checked,
-    noFpsTitle: $('noFpsTitle').checked,
-    noPreload: $('noPreload').checked,
     host: normalizeHostSettings({
       scale: $('scale').value,
       scaling: $('scaling').value,
@@ -125,9 +122,6 @@ function writeForm(s) {
   if (s.colorDepth !== undefined) setRadio('colorDepth', s.colorDepth);
   if (s.textureColorDepth !== undefined) setRadio('textureColorDepth', s.textureColorDepth);
   if (s.frameRate !== undefined) $('gameSpeed').value = String(Math.round(s.frameRate));
-  if (s.cpuPriority !== undefined) $('cpuPriority').checked = !!s.cpuPriority;
-  if (s.noFpsTitle !== undefined) $('noFpsTitle').checked = !!s.noFpsTitle;
-  if (s.noPreload !== undefined) $('noPreload').checked = !!s.noPreload;
   if (s.host) {
     const h = { ...readForm().host, ...s.host };
     $('scale').value = h.scale;
@@ -195,9 +189,6 @@ async function load() {
     colorDepth: shown.colorDepth,
     textureColorDepth: shown.textureColorDepth,
     frameRate,
-    cpuPriority: shown.cpuPriority,
-    noFpsTitle: shown.noFpsTitle,
-    noPreload: shown.noPreload,
     host: { ...host, screenMode, gameSpeed: Math.round(frameRate) },
   };
   loaded = { appParsed: app, state };
