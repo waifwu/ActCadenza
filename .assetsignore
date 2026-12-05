@@ -1,11 +1,15 @@
 worker/
 cloudflare.config.ts
+wrangler.config.ts
 package.json
 package-lock.json
 node_modules/
+.cloudflare/
+.wrangler/
 .assetsignore
 .git/
 .gitignore
 .nojekyll
 .made-by-make-site
+.DS_Store
 README.md
