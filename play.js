@@ -331,7 +331,7 @@ function layoutCanvas() {
       const gutterR = Math.max(0, Math.floor(rawGutter - padR - 6));
       const dpadPx = Math.min(146, Math.max(120, vmin * 0.34));
       const tl = $('touch-layer');
-      const tcLayout = (tl && tl.dataset.layout) || 'arcade';
+      const tcLayout = (tl && tl.dataset.layout) || 'arc';
       const hasSpark = ((tl && tl.dataset.macros) || 'all') === 'all';
       const btnPx = tcLayout === 'arc'
         ? Math.min(58, Math.max(48, vmin * 0.134))
