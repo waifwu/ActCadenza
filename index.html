@@ -208,6 +208,7 @@
   #fullscreen.suggest { color: #fff; font-weight: 400; border-color: var(--mb-edge); text-shadow: 0 0 7px var(--mb-glow), 0 0 2px #000; }
   #actions > #sound:disabled { opacity: .65; cursor: default; background: transparent; border-color: rgb(228 238 252 / .35); font-size: .9rem; }
   #actions > #sound.on { color: #e8fff1; border-color: rgb(143 224 168 / .72); }
+  #actions > #phone-pads.on { color: #e8fff1; border-color: rgb(143 224 168 / .72); }
   #actions > #sound.muted { color: var(--mb-dim); border-color: rgb(228 238 252 / .45); border-style: dashed; }
   #sound.waiting { color: #fff; animation: mb-call 1.6s ease-in-out infinite; }
   #sound.failed { color: #ff9a9a; }
@@ -559,6 +560,49 @@
     #mobile-drawer, #mobile-drawer.closing, #mobile-drawer::backdrop, #mobile-drawer.closing::backdrop,
     .md-basics[open] dl, #message:not([hidden]) { animation: none !important; }
   }
+
+  /* ---- Desktop 2-Player QR Phone Pads modal (<dialog id="pad-dialog">) */
+  dialog:modal { overscroll-behavior: contain; }
+  dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+  #pad-dialog {
+    width: min(640px, 94vw); max-height: 90dvh; padding: 18px 20px;
+    color: var(--mb-ink); background: linear-gradient(180deg, #0e1e42 0%, #050a18 100%);
+    border: 2px solid var(--mb-edge); border-radius: 10px;
+    box-shadow: 0 0 0 1px #000, 0 20px 60px rgb(0 0 0 / .85);
+  }
+  #pad-dialog::backdrop { background: rgb(4 10 24 / .72); }
+  .pd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding-bottom: 10px; border-bottom: 1px solid rgb(228 238 252 / .2); }
+  .pd-head h1 { margin: 0; font: italic 700 1.2rem/1.2 var(--mb-serif); color: #fff; text-shadow: 0 0 8px var(--mb-glow); }
+  .pd-head-r { display: flex; align-items: center; gap: 8px; }
+  .pd-room { font: 700 .86rem/1 var(--mb-mono); letter-spacing: .12em; color: #a8cdff;
+    padding: 6px 9px; border-radius: 5px; background: rgb(0 0 0 / .45); border: 1px solid rgb(228 238 252 / .25); }
+  .pd-btn { padding: 6px 11px; margin: 0; font: italic 600 .88rem/1.1 var(--mb-serif); color: #fff; cursor: pointer;
+    background: linear-gradient(90deg, rgb(32 82 184 / .65), rgb(6 12 28 / .94) 85%);
+    border: 1.5px solid var(--mb-edge); border-radius: 5px; box-shadow: 0 0 0 1px #000; }
+  .pd-btn.secondary { background: linear-gradient(#0a1428, #03060f); color: var(--mb-dim); border-color: rgb(228 238 252 / .45); }
+  .pd-btn:hover, .pd-btn:focus-visible { color: #fff; outline: none; border-color: #9cc2ff; }
+  .pd-lede { margin: 10px 0 14px; font: italic .9rem/1.4 var(--mb-serif); color: var(--mb-dim); }
+  .pd-warn { margin: 0 0 14px; padding: 10px 12px; border-radius: 6px;
+    background: rgb(140 24 44 / .28); border: 1px solid rgb(255 143 143 / .6); color: #ffd6d6;
+    font: italic .88rem/1.4 var(--mb-serif); }
+  .pd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 560px) { .pd-grid { grid-template-columns: 1fr; } }
+  .pd-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px;
+    border-radius: 8px; background: rgb(0 0 0 / .42); border: 1.5px solid rgb(120 172 255 / .42); }
+  .pd-card[data-player="2"] { border-color: rgb(255 128 156 / .46); }
+  .pd-card-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pd-card h2 { margin: 0; font: 700 .9rem/1 var(--mb-sans); letter-spacing: .12em; color: #9cc2ff; text-transform: uppercase; }
+  .pd-card[data-player="2"] h2 { color: #ff9eb5; }
+  .pd-status { display: inline-flex; align-items: center; gap: 5px; font: 600 .74rem/1 var(--mb-mono); color: var(--mb-dim); }
+  .pd-status .pd-dot { width: 7px; height: 7px; border-radius: 50%; background: #7b8aa6; }
+  .pd-card[data-connected="1"] .pd-status { color: #e8fff1; }
+  .pd-card[data-connected="1"] .pd-dot { background: #6ee7a8; box-shadow: 0 0 7px rgb(110 231 168 / .85); }
+  .pd-qr { width: 184px; height: 184px; padding: 6px; border-radius: 8px; background: #fff;
+    box-shadow: 0 4px 16px rgb(0 0 0 / .5); display: grid; place-items: center; }
+  .pd-qr svg { width: 100%; height: 100%; display: block; }
+  .pd-card-actions { display: flex; gap: 8px; width: 100%; justify-content: center; }
+  .pd-foot { margin: 12px 0 0; font: italic .82rem/1.35 var(--mb-serif); color: var(--mb-dim); text-align: center; }
 </style>
 <script type="module" src="play.js"></script>
 </head>
@@ -646,6 +690,7 @@
         <a href="./guide.html">Guide</a>
         <a href="./settings.html">Settings</a>
         <a href="./music.html">Music</a>
+        <button id="phone-pads" type="button">Phone pads (QR)</button>
         <button id="fullscreen" type="button" hidden>Full screen (Alt+Enter)</button>
         <button id="sound" type="button" hidden></button>
       </div>
@@ -738,6 +783,43 @@
       </dl>
     </details>
   </div>
+</dialog>
+<dialog id="pad-dialog" closedby="any" aria-labelledby="pad-dialog-title">
+  <div class="pd-head">
+    <h1 id="pad-dialog-title">Phone Controllers</h1>
+    <div class="pd-head-r">
+      <span class="pd-room" id="pd-room">ROOM</span>
+      <button type="button" class="pd-btn secondary" id="pd-new-room" title="Generate a new room code">New code</button>
+      <button type="button" class="pd-btn" id="pd-close" autofocus>Close</button>
+    </div>
+  </div>
+  <p class="pd-lede">Scan with up to two phones on the same Wi-Fi to use them as Player 1 and Player 2 controllers. Inputs stay local over Wi-Fi once connected.</p>
+  <p class="pd-warn" id="pd-warn" hidden></p>
+  <div class="pd-grid">
+    <section class="pd-card" data-player="1" data-connected="0">
+      <div class="pd-card-head">
+        <h2>Player 1</h2>
+        <span class="pd-status"><span class="pd-dot" aria-hidden="true"></span><span id="pd-status-1">Waiting…</span></span>
+      </div>
+      <div class="pd-qr" id="pd-qr-1"></div>
+      <div class="pd-card-actions">
+        <button type="button" class="pd-btn secondary" data-pd-copy="1">Copy link</button>
+        <button type="button" class="pd-btn secondary" data-pd-kick="1" hidden>Disconnect</button>
+      </div>
+    </section>
+    <section class="pd-card" data-player="2" data-connected="0">
+      <div class="pd-card-head">
+        <h2>Player 2</h2>
+        <span class="pd-status"><span class="pd-dot" aria-hidden="true"></span><span id="pd-status-2">Waiting…</span></span>
+      </div>
+      <div class="pd-qr" id="pd-qr-2"></div>
+      <div class="pd-card-actions">
+        <button type="button" class="pd-btn secondary" data-pd-copy="2">Copy link</button>
+        <button type="button" class="pd-btn secondary" data-pd-kick="2" hidden>Disconnect</button>
+      </div>
+    </section>
+  </div>
+  <p class="pd-foot">Close this window once connected — both phones stay paired while you play.</p>
 </dialog>
 </body>
 </html>

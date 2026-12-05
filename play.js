@@ -27,6 +27,8 @@ import { attachControls } from './lib/controls-host.js';
 import { createPause } from './lib/pause.js';
 import { setupFullscreen, fullscreenAvailable } from './lib/fullscreen.js';
 import { attachTouchControls, isPhoneLike } from './lib/touch-controls.js';
+import { createPadHost } from './lib/remote-pad.js';
+import { qrSvg } from './lib/qr.js';
 import { parseAppCfg } from './lib/appcfg.js';
 import {
   load as loadControls, current as currentControls, keysOf, keyLabel, DIK, PAGE_PAUSE,
@@ -1172,6 +1174,104 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
   return { pagePause, pageHeld: () => pageHolds };
 }
 
+function wirePhonePads(host) {
+  const btn = $('phone-pads');
+  const dlg = $('pad-dialog');
+  if (!btn || !dlg) return null;
+  const roomEl = $('pd-room');
+  const warnEl = $('pd-warn');
+  let lastQrKey = '';
+  const renderQrs = (padHost) => {
+    const key = `${padHost.room}|${padHost.padUrl(1)}`;
+    if (key === lastQrKey) return;
+    lastQrKey = key;
+    roomEl.textContent = padHost.room;
+    for (const p of [1, 2]) {
+      const url = padHost.padUrl(p);
+      const box = $(`pd-qr-${p}`);
+      if (box) box.innerHTML = qrSvg(url, { label: `QR code for Player ${p} phone controller` });
+    }
+  };
+  const labelFor = (s) => {
+    if (!s.connected) return 'Waiting…';
+    const ms = Number.isFinite(s.rttMs) ? ` · ${s.rttMs} ms` : '';
+    if (s.transport === 'p2p') return `Wi-Fi P2P${ms}`;
+    if (s.transport === 'lan') return `Wi-Fi LAN${ms}`;
+    return `Relay${ms}`;
+  };
+  const padHost = createPadHost({
+    onInput: (_p, ts) => { if (host.latency) host.latency.touch(ts); },
+    onStatus: (st) => {
+      const active = [];
+      for (const p of [1, 2]) {
+        const s = st.slots[p];
+        if (s.connected) active.push(`P${p}`);
+        const card = dlg.querySelector(`.pd-card[data-player="${p}"]`);
+        if (card) card.dataset.connected = s.connected ? '1' : '0';
+        const statusEl = $(`pd-status-${p}`);
+        if (statusEl) statusEl.textContent = labelFor(s);
+        const kick = dlg.querySelector(`[data-pd-kick="${p}"]`);
+        if (kick) kick.hidden = !s.connected;
+      }
+      btn.textContent = active.length ? `Phone pads · ${active.join(' + ')}` : 'Phone pads (QR)';
+      btn.classList.toggle('on', active.length > 0);
+      if (!st.available && st.running === false && dlg.open) {
+        warnEl.textContent = 'Phone controller pairing needs either the Cloudflare Workers deployment or the local LAN server (serve.mjs). Plain static hosting has no WebSocket signaling endpoint.';
+        warnEl.hidden = false;
+      } else {
+        warnEl.hidden = true;
+      }
+      if (st.available) renderQrs(padHost);
+    },
+  });
+  const open = async () => {
+    host.remotePadActive = true;
+    if (host.refreshControls) host.refreshControls();
+    const res = await padHost.start();
+    renderQrs(padHost);
+    if (!res.available) {
+      warnEl.textContent = 'Phone controller pairing needs either the Cloudflare Workers deployment or the local LAN server (serve.mjs). Plain static hosting has no WebSocket signaling endpoint.';
+      warnEl.hidden = false;
+    } else {
+      warnEl.hidden = true;
+    }
+    if (!dlg.open) dlg.showModal();
+  };
+  btn.addEventListener('click', open);
+  $('pd-close').addEventListener('click', () => dlg.close());
+  $('pd-new-room').addEventListener('click', () => { padHost.newRoom(); renderQrs(padHost); });
+  for (const p of [1, 2]) {
+    const copy = dlg.querySelector(`[data-pd-copy="${p}"]`);
+    if (copy) {
+      copy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(padHost.padUrl(p));
+          const old = copy.textContent;
+          copy.textContent = 'Copied!';
+          setTimeout(() => { copy.textContent = old; }, 1200);
+        } catch { /* clipboard unavailable */ }
+      });
+    }
+    const kick = dlg.querySelector(`[data-pd-kick="${p}"]`);
+    if (kick) kick.addEventListener('click', () => padHost.disconnectPlayer(p));
+  }
+  dlg.addEventListener('close', () => {
+    dlg.returnValue = '';
+    $('canvas')?.focus({ preventScroll: true });
+  });
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (e) => {
+      const r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOut = false;
+    dlg.addEventListener('pointerdown', (e) => { pressedOut = outside(e); });
+    dlg.addEventListener('pointerup', (e) => { if (pressedOut && outside(e)) dlg.close(); });
+  }
+  window.mbrPads = padHost;
+  return padHost;
+}
+
 // ------------------------------------------------------------ user-area helpers for unattended runs
 function emptyUserArea(fs) {
   const walk = (dir) => {
@@ -1382,6 +1482,7 @@ async function main() {
     const gamePaused = () => gamePauseState(host);
     const { pagePause, pageHeld } = wireMobileUi({ touch, pages, fullscreen, pause: host.pause, gamePaused });
     wireKeyboardPause({ pagePause, pageHeld, gamePaused });
+    wirePhonePads(host);
     releaseWakeLock = setupWakeLock();
     fullscreen.layout();
   }

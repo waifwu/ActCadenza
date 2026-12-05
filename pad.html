@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Phone Controller — MELTY BLOOD Act Cadenza Ver.B</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c1d42">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="game.css">
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+  body.pad-page {
+    display: flex; flex-direction: column; height: 100dvh; width: 100vw;
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    background:
+      radial-gradient(ellipse 90% 80% at 50% 20%, rgb(30 76 178 / .35), transparent 72%),
+      linear-gradient(180deg, #091530 0%, #030714 100%);
+  }
+  body.pad-page[data-player="2"] {
+    background:
+      radial-gradient(ellipse 90% 80% at 50% 20%, rgb(156 34 62 / .34), transparent 72%),
+      linear-gradient(180deg, #1e0b1a 0%, #07040e 100%);
+  }
+  body.pad-page * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+  /* Slim top HUD */
+  .pad-hud {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+    background: linear-gradient(180deg, rgb(6 12 28 / .92), rgb(4 8 18 / .72));
+    border-bottom: 1.5px solid rgb(228 238 252 / .28); z-index: 20;
+  }
+  .pad-hud-l, .pad-hud-r { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .pad-slot {
+    display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; margin: 0;
+    font: 700 .8rem/1 var(--mb-sans); letter-spacing: .1em; color: #fff; cursor: pointer;
+    border-radius: 6px; border: 1.5px solid #9cc2ff; box-shadow: 0 0 0 1px #000;
+    background: linear-gradient(180deg, #2d70ea, #123382); text-shadow: 0 1px 0 #000;
+    touch-action: manipulation;
+  }
+  body.pad-page[data-player="2"] .pad-slot {
+    border-color: #ffa6b8;
+    background: linear-gradient(180deg, #c92d52, #6f122a);
+  }
+  .pad-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;
+    font: 600 .74rem/1 var(--mb-mono); font-variant-numeric: tabular-nums; color: #dce8ff;
+    background: rgb(4 9 22 / .78); border: 1.5px solid rgb(228 238 252 / .34); border-radius: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .pad-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: #f2c46b; box-shadow: 0 0 6px rgb(242 196 107 / .75); }
+  .pad-pill[data-state="p2p"] .pad-dot,
+  .pad-pill[data-state="lan"] .pad-dot { background: #6ee7a8; box-shadow: 0 0 7px rgb(110 231 168 / .85); }
+  .pad-pill[data-state="relay"] .pad-dot { background: #74b8ff; box-shadow: 0 0 7px rgb(116 184 255 / .8); }
+  .pad-pill[data-state="disconnected"] .pad-dot,
+  .pad-pill[data-state="kicked"] .pad-dot,
+  .pad-pill[data-state="error"] .pad-dot { background: #ff5a6e; box-shadow: 0 0 7px rgb(255 90 110 / .85); }
+
+  .pad-btn {
+    display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; margin: 0;
+    font: italic 600 .86rem/1 var(--mb-serif); color: #fff; cursor: pointer; touch-action: manipulation;
+    background: linear-gradient(180deg, #0e1e42, #040814); border: 1.5px solid var(--mb-edge); border-radius: 6px;
+    box-shadow: 0 0 0 1px #000; text-shadow: 0 1px 0 #000; white-space: nowrap;
+  }
+  .pad-btn:active { transform: scale(.94); }
+
+  /* Full-screen touch deck */
+  #touch-layer {
+    position: relative; flex: 1; min-height: 0; width: 100%;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    --tc-scale: 1; --tc-opacity: 1; opacity: var(--tc-opacity);
+  }
+  #touch-layer[data-mode="stick"] .tc-dpad { display: none; }
+  #touch-layer[data-mode="dpad"] .tc-stick-base { display: none; }
+  #touch-layer[data-macros="dash"] .tc-macros { display: none; }
+  #touch-layer[data-macros="none"] .tc-macros,
+  #touch-layer[data-macros="none"] .tc-btn[data-group="dash"] { display: none; }
+
+  .tc-zone { flex: 1; height: 100%; position: relative; touch-action: none; display: flex; align-items: center; min-width: 0; }
+  .tc-left { justify-content: flex-start; padding-left: clamp(4px, 3vw, 28px); }
+  .tc-right { justify-content: flex-end; padding-right: clamp(4px, 3vw, 28px); }
+
+  .tc-dpad { --dpad: clamp(148px, 44vmin, 198px); width: var(--dpad); height: var(--dpad); flex: none;
+    transform-origin: center left; transform: scale(var(--tc-scale)); will-change: transform; }
+  .tc-dpad-ring { position: relative; width: 100%; height: 100%; border-radius: 50%;
+    background: radial-gradient(circle at 50% 45%, rgb(16 36 78 / .88) 0%, rgb(7 15 34 / .94) 66%, rgb(3 7 16 / .98) 100%);
+    border: 2px solid rgb(228 238 252 / .62);
+    box-shadow: 0 0 0 1px #000, inset 0 0 18px rgb(0 0 0 / .7), 0 8px 24px rgb(0 0 0 / .6); }
+  .tc-dpad-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    box-shadow: 0 0 0 2px rgb(149 187 233), 0 0 0 3px #000, 0 0 16px 2px rgb(59 130 255 / .36); opacity: 0; transition: opacity .06s; will-change: opacity; pointer-events: none; }
+  .tc-dpad-ring.held::before { opacity: 1; }
+  .tc-dir { position: absolute; display: grid; place-items: center; width: 34%; height: 34%;
+    color: rgb(228 238 252 / .72); --mb-arr: 20px; transition: transform .06s; }
+  .tc-dir > * { grid-area: 1 / 1; }
+  .tc-dir .tc-dir-lit { color: #fff; filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 8px var(--mb-glow)) drop-shadow(0 0 2px #fff);
+    opacity: 0; transition: opacity .06s; will-change: opacity; pointer-events: none; }
+  .tc-dir-up { top: 4%; left: 33%; }
+  .tc-dir-down { bottom: 4%; left: 33%; }
+  .tc-dir-left { left: 4%; top: 33%; }
+  .tc-dir-right { right: 4%; top: 33%; }
+  .tc-dir.active { transform: scale(1.16); }
+  .tc-dir.active .tc-dir-lit { opacity: 1; }
+  .tc-diag { position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    background: rgb(228 238 252 / .24); border: 1px solid rgb(0 0 0 / .6); }
+  .tc-diag::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid rgb(0 0 0 / .6);
+    background: #66a6ff; box-shadow: 0 0 9px var(--mb-glow), 0 0 3px #fff; opacity: 0; transition: opacity .06s; will-change: opacity; pointer-events: none; }
+  .tc-diag-nw { top: 18%; left: 18%; }
+  .tc-diag-ne { top: 18%; right: 18%; }
+  .tc-diag-sw { bottom: 18%; left: 18%; }
+  .tc-diag-se { bottom: 18%; right: 18%; }
+  .tc-diag.active::after { opacity: 1; }
+  .tc-dpad-nub { position: absolute; top: 50%; left: 50%; width: 26%; height: 26%; margin: -13% 0 0 -13%; border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, rgb(58 124 245 / .86), rgb(10 22 52 / .96) 72%);
+    border: 1.5px solid rgb(228 238 252 / .66); box-shadow: 0 2px 8px rgb(0 0 0 / .75); pointer-events: none;
+    will-change: transform; transition: transform .09s ease-out; }
+  .tc-dpad-nub::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    box-shadow: 0 0 0 1.5px rgb(194 215 239), 0 0 12px 1.5px rgb(59 130 255 / .6); opacity: 0; transition: opacity .06s; will-change: opacity; pointer-events: none; }
+  .tc-dpad-ring.held .tc-dpad-nub { transition: none; }
+  .tc-dpad-ring.held .tc-dpad-nub::after { opacity: 1; }
+
+  .tc-stick-base { position: absolute; left: 45%; top: 52%; width: clamp(134px, 40vmin, 174px); height: clamp(134px, 40vmin, 174px);
+    transform: translate(-50%, -50%) scale(var(--tc-scale)); border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgb(10 22 48 / .38) 0%, rgb(4 10 24 / .64) 100%);
+    border: 2px dashed rgb(228 238 252 / .38); box-shadow: inset 0 0 14px rgb(0 0 0 / .5);
+    opacity: .55; transition: opacity .1s; }
+  .tc-stick-base::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    box-shadow: 0 0 0 2px rgb(142 180 229), 0 0 18px 2px rgb(59 130 255 / .34); opacity: 0; transition: opacity .06s; will-change: opacity; pointer-events: none; }
+  .tc-stick-base.active { opacity: 1; }
+  .tc-stick-base.active::before { opacity: 1; }
+  .tc-stick-knob { position: absolute; top: 50%; left: 50%; width: 42%; height: 42%; margin: -21% 0 0 -21%; border-radius: 50%;
+    background: radial-gradient(circle at 36% 30%, #4b8eff 0%, #174099 60%, #071433 100%);
+    border: 2px solid rgb(240 246 255 / .9); box-shadow: 0 0 0 1px #000, 0 4px 12px rgb(0 0 0 / .75); }
+
+  .tc-cluster { --btn: clamp(54px, 16.5vmin, 72px); display: flex; flex-direction: column; align-items: flex-end; gap: 12px; flex: none;
+    transform-origin: center right; transform: scale(var(--tc-scale)); will-change: transform; }
+  .tc-macros { display: flex; justify-content: stretch; width: calc(var(--btn) * 3 + 18px); }
+  .tc-macro { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 42px; padding: 5px 10px; border-radius: 999px;
+    background: linear-gradient(90deg, rgb(38 88 196 / .68), rgb(16 32 70 / .94) 52%, rgb(118 22 44 / .72));
+    border: 1.5px solid rgb(245 232 196 / .86);
+    box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgb(255 255 255 / .16), 0 4px 12px rgb(0 0 0 / .55);
+    color: #fff; --mb-btn: 1.15rem; --mb-btn-fs: .62rem; --mb-btn-bw: 1.25px; --mb-plus: .6rem;
+    position: relative; isolation: isolate; transition: transform .05s; }
+  .tc-macro::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+    background: linear-gradient(90deg, rgb(64 132 250 / .95), rgb(186 44 74 / .95));
+    box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #000, 0 0 18px 1.5px rgb(255 204 102 / .55); opacity: 0; transition: opacity .06s; will-change: opacity; pointer-events: none; }
+  .tc-macro .mb-combo { gap: 1.5px; }
+  .tc-macro-sub { font: italic 600 .86rem/1 var(--mb-serif); color: #ffeed2; text-shadow: 0 0 7px rgb(245 180 55 / .5), 0 1px 0 #000; margin-left: 2px; }
+  .tc-macro.active { transform: scale(.94); }
+  .tc-macro.active::after { opacity: 1; }
+
+  .tc-face { display: grid; grid-template-columns: repeat(3, var(--btn));
+    grid-template-areas: "a b c" "d q dash"; gap: 12px 9px; padding: 6px 0; }
+  .tc-btn { width: var(--btn); height: var(--btn); font-size: calc(var(--btn) * .42); border-width: 2px;
+    transform: translate(var(--tx, 0px), var(--ty, 0px));
+    box-shadow: 0 0 0 1.5px #000, inset 0 2px 3px rgb(255 255 255 / .3), 0 6px 16px rgb(0 0 0 / .6);
+    position: relative; transition: transform .05s; }
+  .tc-btn::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(circle, rgb(255 255 255 / .2) 35%, rgb(255 255 255 / .52) 100%);
+    box-shadow: 0 0 0 2px #fff, 0 0 20px rgb(255 255 255 / .45);
+    opacity: 0; transition: opacity .06s; will-change: opacity; }
+  .tc-btn-a { grid-area: a; --tx: 0px; --ty: 5px; }
+  .tc-btn-b { grid-area: b; --tx: 0px; --ty: -4px; }
+  .tc-btn-c { grid-area: c; --tx: 0px; --ty: 1px; }
+  .tc-btn-d { grid-area: d; --tx: 0px; --ty: 5px; }
+  .tc-btn-q { grid-area: q; --tx: 0px; --ty: -4px; }
+  .tc-btn-dash { grid-area: dash; --tx: 0px; --ty: 1px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .tc-btn-dash .tc-btn-letter { font-size: calc(var(--btn) * .27); line-height: 1; letter-spacing: -.02em; }
+  .tc-btn-dash .tc-btn-sub { font: 700 calc(var(--btn) * .17)/1 var(--mb-sans); letter-spacing: .07em; color: #d6fbff; text-shadow: 0 1px 1px #000; }
+  .tc-btn.active { transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(.92); }
+  .tc-btn.active::after { opacity: 1; }
+
+  #touch-layer[data-layout="arc"] .tc-cluster { --btn: clamp(54px, 16vmin, 72px); gap: 11px; }
+  #touch-layer[data-layout="arc"] .tc-macros { width: calc(var(--btn) * 2 + 22px); }
+  #touch-layer[data-layout="arc"] .tc-face { grid-template-columns: repeat(2, var(--btn));
+    grid-template-areas: "b c" "a d" "q dash"; gap: 10px 14px; padding: 2px 2px 6px 12px; }
+  #touch-layer[data-layout="arc"] .tc-btn-b { --tx: 0px; --ty: 0px; }
+  #touch-layer[data-layout="arc"] .tc-btn-c { --tx: 2px; --ty: 4px; }
+  #touch-layer[data-layout="arc"] .tc-btn-a { --tx: -8px; --ty: 0px; }
+  #touch-layer[data-layout="arc"] .tc-btn-d { --tx: -4px; --ty: 4px; }
+  #touch-layer[data-layout="arc"] .tc-btn-q { --tx: -6px; --ty: 2px; }
+  #touch-layer[data-layout="arc"] .tc-btn-dash { --tx: 0px; --ty: 6px; }
+
+  @media (orientation: portrait) {
+    .tc-dpad { --dpad: clamp(128px, 38vw, 164px); }
+    .tc-cluster, #touch-layer[data-layout="arc"] .tc-cluster { --btn: clamp(48px, 14vw, 62px); }
+    .tc-left { padding-left: 0; }
+    .tc-right { padding-right: 0; }
+  }
+
+  .pad-rotate-note {
+    flex: none; text-align: center; padding: 6px 12px max(8px, env(safe-area-inset-bottom));
+    font: italic .8rem/1.2 var(--mb-serif); color: var(--mb-dim);
+    background: rgb(4 8 18 / .85); border-top: 1px solid rgb(228 238 252 / .14);
+  }
+  @media (orientation: landscape) { .pad-rotate-note { display: none; } }
+
+  /* Reconnect / error banner */
+  #pad-banner {
+    position: fixed; left: 12px; right: 12px; top: max(52px, calc(env(safe-area-inset-top) + 48px)); z-index: 30;
+    margin: 0 auto; max-width: 440px; padding: 10px 14px; border-radius: 8px;
+    background: rgb(10 18 40 / .95); border: 1.5px solid #ff8f8f; color: #ffe0e0;
+    font: italic .9rem/1.35 var(--mb-serif); display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  #pad-banner[hidden] { display: none; }
+
+  /* Settings modal dialog */
+  dialog:modal { overscroll-behavior: contain; }
+  dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: rgb(4 10 24 / .72); }
+  #pad-settings {
+    width: min(360px, 92vw); max-height: 88dvh; padding: 14px 16px;
+    color: var(--mb-ink); background: linear-gradient(180deg, #0d1c3d, #050a18);
+    border: 2px solid var(--mb-edge); border-radius: 10px; box-shadow: 0 18px 48px rgb(0 0 0 / .85);
+  }
+  .ps-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgb(228 238 252 / .2); }
+  .ps-head h1 { margin: 0; font: italic 600 1.05rem/1.2 var(--mb-serif); color: #fff; }
+  .ps-body { display: flex; flex-direction: column; gap: 11px; }
+  .ps-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: italic .88rem/1.2 var(--mb-serif); color: var(--mb-dim); }
+  .ps-seg { display: inline-flex; border: 1.5px solid rgb(228 238 252 / .55); border-radius: 6px; overflow: hidden; }
+  .ps-seg button { margin: 0; min-height: 34px; padding: 6px 10px; border: 0; border-right: 1px solid rgb(228 238 252 / .25); border-radius: 0;
+    font: 600 .78rem/1 var(--mb-sans); color: var(--mb-dim); background: #071022; cursor: pointer; }
+  .ps-seg button:last-child { border-right: 0; }
+  .ps-seg button[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #3274f0, #163d94); }
+</style>
+<script type="module" src="pad.js"></script>
+</head>
+<body class="pad-page" data-player="1">
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true" focusable="false">
+  <symbol id="mb-arr" viewBox="0 0 12 12"><path d="M1.2 4.6 H6.2 V2.3 L11 6 L6.2 9.7 V7.4 H1.2 Z" fill="currentColor"/></symbol>
+</svg>
+
+<header class="pad-hud">
+  <div class="pad-hud-l">
+    <button type="button" class="pad-slot" id="pad-slot" title="Tap to switch Player 1 / Player 2">P1</button>
+    <span class="pad-pill" id="pad-pill" data-state="connecting">
+      <span class="pad-dot" aria-hidden="true"></span>
+      <span id="pad-status">Connecting…</span>
+    </span>
+  </div>
+  <div class="pad-hud-r">
+    <button type="button" class="pad-btn" id="pad-pause">Pause</button>
+    <button type="button" class="pad-btn" id="pad-fs" hidden>Full</button>
+    <button type="button" class="pad-btn" id="pad-opts-btn" aria-label="Controller options">⚙</button>
+  </div>
+</header>
+
+<div id="pad-banner" role="alert" hidden>
+  <span id="pad-banner-text"></span>
+  <button type="button" class="pad-btn" id="pad-retry">Retry</button>
+</div>
+
+<div id="touch-layer" aria-label="Phone controller"></div>
+
+<div class="pad-rotate-note">Turn phone sideways for a full-size fightpad</div>
+
+<dialog id="pad-settings" closedby="any" aria-labelledby="ps-title">
+  <div class="ps-head">
+    <h1 id="ps-title">Controller Options</h1>
+    <button type="button" class="pad-btn" id="ps-close" autofocus>Close</button>
+  </div>
+  <div class="ps-body">
+    <div class="ps-row">
+      <span>Player slot</span>
+      <div class="ps-seg" role="group" aria-label="Player slot">
+        <button type="button" data-pad-player="1" aria-pressed="true">Player 1</button>
+        <button type="button" data-pad-player="2" aria-pressed="false">Player 2</button>
+      </div>
+    </div>
+    <div class="ps-row">
+      <span>Left thumb</span>
+      <div class="ps-seg" role="group" aria-label="Left thumb style">
+        <button type="button" data-tc-mode="dpad" aria-pressed="true">D-Pad</button>
+        <button type="button" data-tc-mode="stick" aria-pressed="false">Stick</button>
+      </div>
+    </div>
+    <div class="ps-row">
+      <span>Button layout</span>
+      <div class="ps-seg" role="group" aria-label="Button layout">
+        <button type="button" data-tc-layout="arc" aria-pressed="true">Arc</button>
+        <button type="button" data-tc-layout="arcade" aria-pressed="false">Arcade</button>
+      </div>
+    </div>
+    <div class="ps-row">
+      <span>Shortcuts</span>
+      <div class="ps-seg" role="group" aria-label="Shortcut buttons">
+        <button type="button" data-tc-macros="all" aria-pressed="true">All</button>
+        <button type="button" data-tc-macros="dash" aria-pressed="false">Dash</button>
+        <button type="button" data-tc-macros="none" aria-pressed="false">5-Btn</button>
+      </div>
+    </div>
+    <label class="ps-row">
+      <span>Button size</span>
+      <input type="range" id="ps-scale" min="0.85" max="1.2" step="0.05" value="1">
+    </label>
+    <label class="ps-row" id="ps-haptics-row">
+      <span>Haptic feedback</span>
+      <input type="checkbox" id="ps-haptics" checked>
+    </label>
+  </div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,11 @@
+worker/
+cloudflare.config.ts
+package.json
+package-lock.json
+node_modules/
+.assetsignore
+.git/
+.gitignore
+.nojekyll
+.made-by-make-site
+README.md
