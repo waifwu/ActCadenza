@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings — MELTY BLOOD Act Cadenza Ver.B</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" href="icon-192.png">
+<script>
+  if (/[?&]touch=1(?:&|$)/.test(location.search)) document.documentElement.classList.add('phone');
+</script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="game.css">
+<style>
+  .choice { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; }
+  .choice label, label.check { display: inline-flex; gap: 6px; align-items: center; }
+  .help { font-size: .92em; margin: 6px 0 0; max-width: 72ch; }
+  input[type=number] { width: 6em; }
+  .grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 18px; align-items: center; }
+  .grid > label { font-style: italic; color: var(--mb-dim); }
+  .src { font-size: .9em; }
+  nav.links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .checks { display: flex; flex-direction: column; gap: 6px; }
+  #confirm h1 { margin: 0 0 8px; font-size: 1.25rem; }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .grid > label { margin-top: 8px; }
+  }
+</style>
+<script type="module" src="settings.js"></script>
+</head>
+<body class="mb">
+<header>
+  <div class="mb-headrow">
+    <h1>Settings</h1>
+    <nav class="links" id="nav"><a href="./play.html">Play</a></nav>
+  </div>
+  <p class="lede">The original Act Cadenza launcher settings (<code>app.cfg</code>) and this browser port's display and sound options. Changes to <code>app.cfg</code> take effect the next time the game starts.</p>
+  <p id="embedded-note" class="banner" hidden>The game is <span class="desk-only">running behind this window</span><span class="phone-only">paused behind this page</span> and reads these settings only when it starts. <strong>Save and restart</strong> saves them and starts the game again, ending the session in progress. <span class="desk-only"><kbd>Esc</kbd> or </span><strong>Close</strong> leaves without saving.</p>
+  <p id="running" class="banner error" hidden>The game is running in another tab. Close it before saving so it does not overwrite your files.</p>
+  <p id="message" class="banner" role="status" aria-live="polite" hidden></p>
+</header>
+
+<main>
+<form id="form" autocomplete="off">
+<section aria-labelledby="launcher-h">
+  <h2 id="launcher-h">Startup Menu</h2>
+  <p class="src muted" id="src-app">Reading <code>app.cfg</code>…</p>
+
+  <fieldset>
+    <legend>Video mode</legend>
+    <div class="choice">
+      <label><input type="radio" name="screenMode" value="fullscreen"> Use full screen mode</label>
+      <label><input type="radio" name="screenMode" value="windowed"> Use windowed mode</label>
+    </div>
+    <p class="help">Stored in <code>app.cfg</code>. <span class="desk-only">Browsers require a click or key press to enter full screen: use the <strong>Full screen</strong> button on the game page or Alt+Enter.</span><span class="phone-only">On mobile browsers that support full screen, the game enters full screen on your first touch in landscape or via the Menu drawer.</span></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Display color depth</legend>
+    <div class="choice">
+      <label><input type="radio" name="colorDepth" value="16"> 16-bit color</label>
+      <label><input type="radio" name="colorDepth" value="32"> 32-bit color</label>
+    </div>
+    <p class="help">Display colour depth requested by Act Cadenza in full-screen mode (32-bit recommended).</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Controllers &amp; keyboard</legend>
+    <p class="help">Keyboard keys and player controller assignments live on the <a href="./controls.html" id="controls-link">Controls page</a>. In-game gamepad button mapping (A, B, C, D, Q) is set inside Act Cadenza under <em>Options → Key Config</em>.</p>
+  </fieldset>
+</section>
+
+<section aria-labelledby="detail-h">
+  <h2 id="detail-h">Detailed configuration</h2>
+
+  <fieldset>
+    <legend>Texture color depth</legend>
+    <div class="choice">
+      <label><input type="radio" name="textureColorDepth" value="16"> 16-bit textures</label>
+      <label><input type="radio" name="textureColorDepth" value="32"> 32-bit textures (recommended)</label>
+    </div>
+    <p class="help">16-bit textures reduce colour precision and can show banding; 32-bit is crisp and used by default.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Game speed</legend>
+    <div class="choice">
+      <label>Frame rate (30–180) <input type="number" id="gameSpeed" min="30" max="180" step="1" required></label>
+      <span class="muted">frames per second; 60 is normal speed</span>
+    </div>
+    <p class="help">Stored in <code>app.cfg</code> and enforced by the port's frame pacer.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Startup options</legend>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="cpuPriority"> Increase CPU priority (Windows flag)</label>
+      <label class="check"><input type="checkbox" id="noFpsTitle"> Disable FPS counter in title bar</label>
+      <label class="check"><input type="checkbox" id="noPreload"> Disable pre-loading of battle data</label>
+    </div>
+  </fieldset>
+</section>
+
+<section aria-labelledby="host-h">
+  <h2 id="host-h">This browser</h2>
+  <p class="help">Browser-port display and audio settings stored locally in this browser. URL parameters (<code>?scale=</code>, <code>?scaling=</code>, <code>?sound=</code>, <code>?audioLatency=</code>, <code>?mouse=</code>) override them.</p>
+  <div class="grid">
+    <label for="scale" class="desk-only">Picture size</label>
+    <select id="scale" class="desk-only">
+      <option value="fit">Fit the window</option>
+      <option value="1">640 × 480</option>
+      <option value="2">1280 × 960</option>
+      <option value="3">1920 × 1440</option>
+      <option value="4">2560 × 1920</option>
+    </select>
+    <label for="scaling">Scaling</label>
+    <select id="scaling">
+      <option value="sharp">Sharp bilinear: even, crisp pixels at any size</option>
+      <option value="pixels">Sharp pixels (nearest neighbour)</option>
+      <option value="smooth">Smooth (bilinear)</option>
+      <option value="upscale">Upscale: smooth curves, crisp edges (recommended)</option>
+    </select>
+    <label for="sound">Sound</label>
+    <span><label class="check"><input type="checkbox" id="sound"> Sound on</label></span>
+    <label for="volume">Volume</label>
+    <span><input type="range" id="volume" min="0" max="100" step="1"> <output id="volume-out" for="volume"></output>
+      <span class="muted">(master volume on top of the game's BGM and SFX levels)</span></span>
+    <label for="audioLatency">Audio latency</label>
+    <span><input type="number" id="audioLatency" min="10" max="500" step="5"> ms <span class="muted">(raise if sound clicks or clips)</span></span>
+    <label for="mouse" class="desk-only">Mouse controls</label>
+    <span class="desk-only"><label class="check"><input type="checkbox" id="mouse"> Use mouse in menus</label> <span class="muted">(off by default; wheel moves, left click A, right click B, middle click C)</span></span>
+  </div>
+</section>
+
+<section aria-labelledby="saves-h">
+  <h2 id="saves-h">Stored game files</h2>
+  <p class="help">Files currently saved in this browser's private storage for Act Cadenza (settings, records, survival rankings, and saved replays).</p>
+  <dl class="kv" id="save-summary"></dl>
+</section>
+
+<section aria-labelledby="save-h">
+  <h2 id="save-h">Save</h2>
+  <div class="row" id="save-row">
+    <button type="submit" id="save">Save</button>
+    <button type="button" id="revert" class="secondary">Undo changes</button>
+    <button type="button" id="reset" class="danger">Reset to defaults…</button>
+  </div>
+  <p class="help">Reset restores <code>app.cfg</code> and browser settings to their 32-bit windowed defaults while keeping <code>cfg.cfg</code>, <code>_Ranking.dat</code>, and your saved replays.</p>
+  <h3>Export and import</h3>
+  <div class="row">
+    <button type="button" id="export" class="secondary">Export settings &amp; saves (zip)</button>
+    <label class="filebtn secondary">Import settings &amp; saves (zip)&hellip;<input id="import" type="file" accept=".zip,application/zip"></label>
+  </div>
+  <p class="help">The zip backs up <code>MBAC/app.cfg</code>, <code>MBAC/cfg.cfg</code>, <code>MBAC/_Ranking.dat</code>, <code>MBAC/Replay/*</code>, and <code>mbac-settings.json</code>.</p>
+</section>
+</form>
+</main>
+
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h1 id="confirm-title">Reset settings?</h1>
+    <p id="confirm-text"></p>
+    <div class="row end">
+      <button value="cancel" class="secondary" autofocus>Cancel</button>
+      <button value="ok" id="confirm-ok" class="danger">Reset</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

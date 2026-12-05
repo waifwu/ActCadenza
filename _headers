@@ -1,0 +1,5 @@
+# Immutable game archives and split chunks (.256kNNNN, .p, .mpg, .dat, .exe).
+# Scoped to /data/MBAC/* so /data/bundle-manifest.json stays revalidated and /build/*
+# (stable .mjs/.wasm filenames across rebuilds) is never pinned forever.
+/data/MBAC/*
+  Cache-Control: public, max-age=31536000, immutable

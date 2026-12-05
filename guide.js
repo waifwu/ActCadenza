@@ -1,0 +1,64 @@
+// The guide page for MELTY BLOOD Act Cadenza Ver.B:
+// fills each player's current keys on the A/B/C/D/Q button cards and handles embedded modal controls.
+
+import { load, keysOf, keyLabel, CHANNEL, STORAGE_KEY } from './lib/controls-model.js';
+import { isPhoneLike } from './lib/touch-controls.js';
+
+if (isPhoneLike()) document.documentElement.classList.add('phone');
+
+const $ = (id) => document.getElementById(id);
+const embedded = new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window;
+const toGame = (action) => window.parent.postMessage({ type: 'mbac-page', action }, location.origin);
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ARROW_DEG = { ArrowUp: -90, ArrowDown: 90, ArrowLeft: 180, ArrowRight: 0 };
+
+function showButtonKeys() {
+  let c;
+  try { c = load(); } catch { return; }
+  const cap = (code) => {
+    const k = document.createElement('kbd');
+    if (code && Object.hasOwn(ARROW_DEG, code)) {
+      k.title = keyLabel(code);
+      k.setAttribute('aria-label', `${code.replace('Arrow', '')} arrow`);
+      const s = document.createElementNS(SVG_NS, 'svg');
+      s.setAttribute('class', 'mb-arr');
+      s.setAttribute('aria-hidden', 'true');
+      if (ARROW_DEG[code]) s.style.setProperty('--r', `${ARROW_DEG[code]}deg`);
+      const u = document.createElementNS(SVG_NS, 'use');
+      u.setAttribute('href', '#mb-arr');
+      s.append(u);
+      k.append(s);
+      return k;
+    }
+    k.textContent = code ? keyLabel(code) : '—';
+    return k;
+  };
+  for (const el of document.querySelectorAll('[data-keys]')) {
+    const id = el.dataset.keys;
+    const player = (p) => {
+      const s = document.createElement('span');
+      s.className = 'pk';
+      s.append(`P${p}`, cap(keysOf(c, `P${p}.${id}`)[0]));
+      return s;
+    };
+    el.replaceChildren(player(1), player(2));
+  }
+}
+
+showButtonKeys();
+window.addEventListener('storage', (e) => { if (e.key === STORAGE_KEY || e.key === null) showButtonKeys(); });
+try { new BroadcastChannel(CHANNEL).addEventListener('message', (e) => { if (e.data && e.data.type === 'config') showButtonKeys(); }); } catch { /* storage event handles it */ }
+
+if (embedded) {
+  document.body.classList.add('embedded');
+  $('back').hidden = true;
+  $('close').hidden = false;
+  $('close').addEventListener('click', () => toGame('close'));
+  for (const a of document.querySelectorAll('a[data-to="controls"]')) {
+    a.addEventListener('click', (e) => { e.preventDefault(); toGame('controls'); });
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') { e.preventDefault(); toGame('close'); }
+  });
+}

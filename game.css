@@ -1,0 +1,210 @@
+/* The look of MELTY BLOOD Act Cadenza Ver.B's own screens, shared by the game page
+   (index.html / play.html), Settings, Controls, Music, and Guide; load after style.css.
+   A moonlit midnight-sapphire backdrop matching Act Cadenza's title screen, dark obsidian
+   panels with crisp silver-white borders and titled tabs, and italic serif menu text with
+   an azure glow. */
+
+:root {
+  color-scheme: dark;
+  --mb-serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif;
+  --mb-sans: Futura, "Century Gothic", "Avenir Next", "Segoe UI", sans-serif;
+  --mb-mono: "MS Gothic", "Osaka-Mono", Menlo, Consolas, monospace;
+  --mb-ink: #f0f5fc; --mb-dim: #b4c3dc; --mb-glow: #3b82ff; --mb-edge: rgb(228 238 252 / .88);
+  --mb-panel: rgb(4 9 20 / .72);
+  /* style.css's colours, for what the pages share with it */
+  --bg: #050a16; --fg: var(--mb-ink); --muted: var(--mb-dim); --line: rgb(228 238 252 / .28); --panel: var(--mb-panel);
+  --accent: #9ec5ff; --accent-fg: #fff; --ok: #8fe0a8; --warn: #f2c46b; --err: #ff8f8f; --bar: #367bff;
+  /* interactive control target size (WCAG 2.5.8 / 2.5.5) */
+  --target-size: 24px;
+}
+@media (pointer: coarse) {
+  :root { --target-size: 44px; }
+}
+
+html { background: #040814; }
+body { color: var(--mb-ink); background: transparent; overflow-wrap: break-word; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; will-change: transform;
+  background:
+    linear-gradient(116deg, transparent 0 30%, rgb(175 212 255 / .07) 40%, transparent 50%),
+    linear-gradient(64deg, transparent 0 58%, rgb(175 212 255 / .05) 66%, transparent 74%),
+    linear-gradient(180deg, transparent 55%, rgb(3 7 16 / .6)),
+    radial-gradient(ellipse 110% 130% at 50% 28%, #1d428f 0%, #122a5e 34%, #091533 70%, #040814 100%);
+}
+
+/* Modal dialogs: contain scroll chaining over both dialog and backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Balanced headings and clean body wrapping */
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+:where(a, code) { overflow-wrap: anywhere; }
+
+/* panels with a tab for a heading */
+.panel { position: relative; margin: 0; padding: 24px 12px 12px; background: var(--mb-panel);
+  border: 2px solid var(--mb-edge); border-radius: 9px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .75), inset 0 0 0 1px rgb(0 0 0 / .75), 0 8px 22px rgb(0 0 0 / .45); }
+.panel > .tab { position: absolute; top: -14px; left: 10px; margin: 0; padding: 1px 14px 3px;
+  font: italic 600 1rem/1.25 var(--mb-serif); color: #fff; background: #040814;
+  border: 2px solid var(--mb-edge); border-radius: 6px; box-shadow: 0 0 0 1px #000;
+  text-shadow: 0 0 7px var(--mb-glow), 0 0 2px #000; }
+
+/* fighting-game input notation shared across play.html, guide.html and controls.html:
+   crisp SVG directional arrows (#mb-arr), color-coded glossy A/B/C/D/Q buttons, '+'
+   separators, and dark-glass modifier tags. */
+.mb-m { display: inline-flex; align-items: center; gap: var(--mb-arr-gap, 1.5px); vertical-align: middle; }
+.mb-m.tap { gap: var(--mb-tap-gap, 3.5px); }
+.mb-arr { display: inline-block; flex: none; width: var(--mb-arr, 12px); height: var(--mb-arr, 12px);
+  color: #f4f8ff; vertical-align: middle; transform: rotate(var(--r, 0deg));
+  filter: drop-shadow(0 1px 0 #000); }
+.mb-plus { font: 600 var(--mb-plus, .7rem)/1 var(--mb-sans); color: rgb(228 238 252 / .56);
+  text-shadow: 0 1px 0 #000; }
+.mb-tag { display: inline-block; font: italic 500 var(--mb-tag, .74rem)/1 var(--mb-serif);
+  color: #dce6f8; padding: 2px 5.5px 2.5px; vertical-align: middle;
+  background: rgb(255 255 255 / .07); border: 1px solid rgb(228 238 252 / .2); border-radius: 3px;
+  text-shadow: 0 1px 0 #000; }
+.mb-conj { font: italic 400 .86rem/1.2 var(--mb-serif); color: var(--mb-dim); text-shadow: 0 1px 0 #000; }
+.mb-btn { display: inline-grid; place-items: center; flex: none; vertical-align: middle;
+  width: var(--mb-btn, 1.24rem); height: var(--mb-btn, 1.24rem);
+  font: 700 var(--mb-btn-fs, .68rem)/1 var(--mb-sans); font-style: normal; letter-spacing: 0; color: #fff;
+  text-shadow: 0 1px 1px #000; border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #c8223d 0%, #680b19 60%, #1d0206 100%);
+  border: var(--mb-btn-bw, 1.5px) solid rgb(242 246 255 / .9);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 1px rgb(255 255 255 / .35), 0 0 6px rgb(59 130 255 / .3); }
+.mb-btn.a {
+  background: radial-gradient(circle at 38% 30%, #269463 0%, #0e472f 60%, #04150d 100%);
+  border-color: rgb(208 248 228 / .9);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 1px rgb(200 255 228 / .36), 0 0 6px rgb(56 210 140 / .32); }
+.mb-btn.b {
+  background: radial-gradient(circle at 38% 30%, #c98a1c 0%, #634008 60%, #1b1002 100%);
+  border-color: rgb(255 240 205 / .9);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 1px rgb(255 240 200 / .38), 0 0 6px rgb(245 180 55 / .32); }
+.mb-btn.c {
+  background: radial-gradient(circle at 38% 30%, #c8223d 0%, #680b19 60%, #1d0206 100%);
+  border-color: rgb(246 238 238 / .9);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 1px rgb(255 210 218 / .35), 0 0 6px rgb(255 42 70 / .3); }
+.mb-btn.d {
+  background: radial-gradient(circle at 38% 30%, #2d66b8 0%, #112a57 60%, #050c1a 100%);
+  border-color: rgb(210 228 255 / .9);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 1px rgb(200 225 255 / .38), 0 0 6px rgb(70 140 255 / .34); }
+.mb-btn.q {
+  background: radial-gradient(circle at 38% 30%, #8d4ce6 0%, #431c7d 60%, #140728 100%);
+  border-color: rgb(235 218 255 / .92);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 1px rgb(230 208 255 / .38), 0 0 6px rgb(162 96 255 / .38); }
+.mb-combo { display: inline-flex; align-items: center; gap: 1.5px; vertical-align: middle; }
+
+/* ------------------------------------------------------------ pages with body.mb */
+body.mb { font-family: var(--mb-serif); font-size: 15px; line-height: 1.5; }
+body.mb header { padding-top: 22px; }
+body.mb main { padding-bottom: 32px; }
+body.mb h1 { margin: 0 0 6px; font: italic 700 2.1rem/1.1 var(--mb-serif); color: #fff;
+  text-shadow: 0 0 10px var(--mb-glow), 0 0 3px var(--mb-glow), 0 2px 0 #000; }
+body.mb h3 { margin: 18px 0 8px; font: italic 600 1.05rem/1.3 var(--mb-serif); color: #fff;
+  text-shadow: 0 0 6px var(--mb-glow), 0 1px 0 #000; }
+body.mb .lede, body.mb .help, body.mb .muted, body.mb .note { color: var(--mb-dim); }
+body.mb .lede { font-style: italic; }
+body.mb a { color: var(--accent); text-underline-offset: 2px; }
+body.mb a:hover { color: #fff; text-shadow: 0 0 6px var(--mb-glow); }
+body.mb code, body.mb kbd, body.mb pre { font-family: var(--mb-mono); }
+body.mb code { color: #bdd8ff; font-size: .88em; }
+body.mb kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; font-size: .78em; line-height: 1.6;
+  text-align: center; color: #fff; background: linear-gradient(#0f2247, #040814);
+  border: 1.5px solid var(--mb-edge); border-radius: 4px; box-shadow: 0 0 0 1px #000; }
+body.mb pre { color: var(--mb-ink); background: rgb(0 0 0 / .45); border: 1px solid var(--line); }
+
+/* each section is a panel, its first heading the tab */
+body.mb section { position: relative; margin: 34px 0 18px; padding: 26px 18px 16px; background: var(--mb-panel);
+  border: 2px solid var(--mb-edge); border-radius: 10px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .75), inset 0 0 0 1px rgb(0 0 0 / .75), 0 10px 26px rgb(0 0 0 / .45); }
+body.mb section > h2:first-child { position: absolute; top: -16px; left: 14px; margin: 0; padding: 1px 16px 3px;
+  font: italic 600 1.1rem/1.3 var(--mb-serif); color: #fff; background: #040814;
+  border: 2px solid var(--mb-edge); border-radius: 6px; box-shadow: 0 0 0 1px #000;
+  text-shadow: 0 0 7px var(--mb-glow), 0 0 2px #000; }
+body.mb section > h2:not(:first-child) { font: italic 600 1.1rem/1.3 var(--mb-serif); color: #fff; }
+body.mb fieldset { min-width: 0; margin: 12px 0; padding: 8px 14px 12px; border: 1px solid rgb(228 238 252 / .35); border-radius: 8px;
+  background: rgb(0 0 0 / .28); }
+body.mb legend { padding: 0 6px; font: italic 600 1rem/1.3 var(--mb-serif); color: #fff; text-shadow: 0 0 5px var(--mb-glow), 0 1px 0 #000; }
+
+/* buttons: boxed menu items in italic serif that glow sapphire when chosen */
+body.mb button, body.mb .filebtn {
+  min-block-size: var(--target-size); min-inline-size: var(--target-size);
+  font: italic 1rem/1.25 var(--mb-serif); color: #fff; padding: 4px 14px 5px; cursor: pointer;
+  background: linear-gradient(90deg, rgb(32 82 184 / .62), rgb(6 12 28 / .95) 80%);
+  border: 2px solid var(--mb-edge); border-radius: 5px; box-shadow: 0 0 0 1px #000; text-shadow: 0 1px 0 #000;
+  transition: color .12s, text-shadow .12s, background-color .12s; }
+body.mb button.secondary, body.mb .filebtn.secondary { color: var(--mb-dim); background: linear-gradient(#0a1428, #03060f); }
+body.mb button.danger { color: #ffb0b8; border-color: #ff8f9c; background: linear-gradient(#1a0810, #070204); }
+body.mb #confirm button.danger { color: #fff; background: linear-gradient(90deg, rgb(186 24 52 / .85), rgb(52 8 18 / .95)); }
+body.mb button:hover:not(:disabled), body.mb button:focus-visible, body.mb .filebtn:hover, body.mb .filebtn:focus-within {
+  color: #fff; outline: none; text-shadow: 0 0 7px var(--mb-glow), 0 0 2px #000;
+  background: linear-gradient(90deg, rgb(44 104 224 / .82), rgb(6 12 28 / .95) 80%); }
+body.mb button:disabled { opacity: .38; cursor: not-allowed; }
+
+/* form controls */
+body.mb input[type=radio], body.mb input[type=checkbox], body.mb input[type=range] { accent-color: #3b82ff; }
+body.mb select, body.mb input[type=number], body.mb input[type=text] {
+  min-block-size: var(--target-size);
+  font: .95rem/1.3 var(--mb-serif); color: var(--mb-ink); padding: 3px 8px; background: #071022;
+  border: 1.5px solid rgb(228 238 252 / .7); border-radius: 5px; box-shadow: 0 0 0 1px #000; }
+body.mb select:focus-visible, body.mb input:focus-visible { outline: 2px solid var(--mb-glow); outline-offset: 1px; }
+body.mb option { background: #071022; color: var(--mb-ink); }
+@media (pointer: coarse) {
+  body.mb label:has(input[type="checkbox"], input[type="radio"]) {
+    min-block-size: var(--target-size); display: inline-flex; align-items: center;
+  }
+}
+
+/* tables: label and value rows */
+body.mb table { border-collapse: collapse; }
+body.mb th, body.mb td { border-bottom: 1px solid rgb(228 238 252 / .16); }
+body.mb th { font: italic 600 .95rem/1.3 var(--mb-serif); color: var(--mb-dim); }
+body.mb tbody th { color: var(--mb-ink); font-weight: 400; }
+body.mb .kv dt { font-style: italic; color: var(--mb-dim); }
+body.mb .kv dd { font-family: var(--mb-mono); font-size: .88em; }
+
+/* messages and dialogs */
+body.mb .banner { background: var(--mb-panel); border: 2px solid var(--mb-edge); border-radius: 8px; box-shadow: 0 0 0 1px #000; color: var(--mb-ink); }
+body.mb .banner.ok { border-color: #8fe0a8; color: #d4f5df; }
+body.mb .banner.warn { border-color: #f2c46b; color: #ffebc2; }
+body.mb .banner.error { border-color: #ff8f8f; color: #ffd6d6; }
+body.mb dialog { color: var(--mb-ink); background: #071022; border: 2px solid var(--mb-edge); border-radius: 10px;
+  box-shadow: 0 0 0 1px #000, 0 18px 50px rgb(0 0 0 / .7); }
+body.mb dialog::backdrop { background: rgb(4 10 24 / .65); }
+body.mb details > summary { cursor: pointer; font-style: italic; color: var(--mb-dim); }
+body.mb details > summary:hover { color: #fff; }
+
+/* Wording and controls for one kind of device only */
+html:not(.phone) .phone-only, html.phone .desk-only { display: none !important; }
+
+/* a heading with something on its right (a link, Close) */
+.mb-headrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+/* in a popup over the game (?embedded=1) */
+body.mb.embedded header { padding-top: max(16px, env(safe-area-inset-top)); }
+body.mb.embedded header h1 { font-size: 1.75rem; }
+body.mb.embedded header, body.mb.embedded main {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+/* a bar at the bottom of a popup, for the buttons that must stay in reach (settings.js) */
+body.mb .popup-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap;
+  justify-content: flex-end; align-items: center; gap: 8px 10px;
+  padding: 10px max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: linear-gradient(rgb(10 22 48 / .92), rgb(5 11 24 / .98)); border-top: 2px solid var(--mb-edge);
+  box-shadow: 0 -1px 0 #000, 0 -8px 24px rgb(0 0 0 / .5); }
+body.mb .popup-bar .grow { flex: 1; margin: 0; font-style: italic; color: var(--mb-dim); font-size: .9rem; }
+body.mb.has-bar { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+html:has(body.mb.has-bar) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 640px) {
+  body.mb .mb-headrow button { min-block-size: max(38px, var(--target-size)); padding: 6px 14px; }
+  body.mb .popup-bar button { min-block-size: max(38px, var(--target-size)); }
+}
+@media (max-width: 520px) {
+  body.mb header, body.mb main { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  body.mb section { padding: 24px 12px 14px; }
+}

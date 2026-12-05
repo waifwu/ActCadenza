@@ -1,0 +1,8 @@
+{
+  "about": "Startup and menu look-ahead ranges for MELTY BLOOD Act Cadenza Ver.B (offsets in the original files; negative offsets count from the end). Stage music mappings are also learned dynamically in localStorage as stages are played.",
+  "entries": [
+    { "file": "mbac/MBAC_OP.mpg", "ranges": [[0, 2097152], [-262144, 262144]] }
+  ],
+  "rules": [],
+  "stageMusic": {}
+}
