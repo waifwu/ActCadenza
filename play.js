@@ -134,7 +134,7 @@ function keepStorage() {
 const KEY_ROWS = [
   [['UP', '↑'], ['DOWN', '↓'], ['LEFT', '←'], ['RIGHT', '→']],
   [['A', 'A', 'weak'], ['B', 'B', 'mid'], ['C', 'C', 'strong'], ['D', 'D', 'shield']],
-  [['Q', 'Q', 'quick'], ['D2', 'D alt', 'alt D']],
+  [['Q', 'Q', 'quick'], ['D2', 'A+D', 'throw']],
 ];
 const SHORT_KEY = {
   Space: 'Spc', Enter: 'Ent', NumpadEnter: 'NEnt', Backspace: 'BkSp', Escape: 'Esc', PageUp: 'PgUp',
@@ -172,10 +172,13 @@ function makeActionLabel(id, fallback) {
   } else if (/^[ABCDQ]$/.test(id)) {
     l.append(makeButton(id));
   } else if (id === 'D2') {
-    const tag = document.createElement('span');
-    tag.className = 'alt-tag';
-    tag.textContent = 'alt';
-    l.append(makeButton('D'), tag);
+    const plus = document.createElement('span');
+    plus.className = 'mb-plus';
+    plus.textContent = '+';
+    const combo = document.createElement('span');
+    combo.className = 'mb-combo';
+    combo.append(makeButton('A'), plus, makeButton('D'));
+    l.append(combo);
   } else {
     l.textContent = fallback;
   }
@@ -327,14 +330,26 @@ function layoutCanvas() {
       const gutterL = Math.max(0, Math.floor(rawGutter - padL - 6));
       const gutterR = Math.max(0, Math.floor(rawGutter - padR - 6));
       const dpadPx = Math.min(146, Math.max(120, vmin * 0.34));
-      const btnPx = Math.min(58, Math.max(48, vmin * 0.135));
-      const clusterPx = Math.max(148, Math.ceil(btnPx * 2 + 24));
+      const tl = $('touch-layer');
+      const tcLayout = (tl && tl.dataset.layout) || 'arcade';
+      const hasSpark = ((tl && tl.dataset.macros) || 'all') === 'all';
+      const btnPx = tcLayout === 'arc'
+        ? Math.min(58, Math.max(48, vmin * 0.134))
+        : Math.min(52, Math.max(44, vmin * 0.118));
+      const clusterPx = tcLayout === 'arc'
+        ? Math.max(134, Math.ceil(btnPx * 2 + 22))
+        : Math.ceil(btnPx * 3 + 14);
+      const clusterH = tcLayout === 'arc'
+        ? Math.ceil(btnPx * 3 + 32 + (hasSpark ? 50 : 0))
+        : Math.ceil(btnPx * 2 + 24 + (hasSpark ? 50 : 0));
+      const availClusterH = Math.max(120, vh - 54 - Math.max(10, safe.bottom));
+      const fitRH = availClusterH / clusterH;
       const FIT_MIN = 0.75;
-      const fitL = gutterL / dpadPx, fitR = gutterR / clusterPx;
-      const over = Math.min(fitL, fitR) < FIT_MIN;
+      const fitL = gutterL / dpadPx, fitR = Math.min(gutterR / clusterPx, fitRH);
+      const over = Math.min(fitL, gutterR / clusterPx) < FIT_MIN;
       const overScale = Math.min(1, Math.max(0.88, vh / 360));
       const maxL = over ? overScale : fitL;
-      const maxR = over ? overScale : fitR;
+      const maxR = over ? Math.min(overScale, fitRH) : fitR;
       const reach = over ? Math.max(dpadPx * overScale + padL, clusterPx * overScale + padR) - rawGutter : 0;
       const dim = Math.min(1, Math.max(0.68, 1 - reach / 150));
       const zoneL = Math.max(84, gutterL, over ? Math.ceil(dpadPx * overScale) : 0);
@@ -956,7 +971,7 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
     if (st && pause && /\bfps\b/.test(st.textContent)) st.textContent = 'Paused';
     drawer.showModal();
   };
-  if (drawer) drawer.addEventListener('close', () => holdGame(false));
+  if (drawer) drawer.addEventListener('close', () => { drawer.returnValue = ''; holdGame(false); });
   const closeDrawer = (instant = false) => {
     if (!drawer || !drawer.open) return;
     if (instant || reduceMotion()) { drawer.classList.remove('closing'); drawer.close(); return; }
@@ -1080,6 +1095,7 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
   syncLandscapeFs();
 
   const modeBtns = drawer ? [...drawer.querySelectorAll('[data-tc-mode]')] : [];
+  const layoutBtns = drawer ? [...drawer.querySelectorAll('[data-tc-layout]')] : [];
   const macroBtns = drawer ? [...drawer.querySelectorAll('[data-tc-macros]')] : [];
   const visBtns = drawer ? [...drawer.querySelectorAll('[data-tc-vis]')] : [];
   const scaleEl = $('md-tc-scale');
@@ -1089,6 +1105,7 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
   const padNote = $('md-pad-note');
 
   for (const b of modeBtns) b.addEventListener('click', () => touch.setPrefs({ mode: b.dataset.tcMode }));
+  for (const b of layoutBtns) b.addEventListener('click', () => touch.setPrefs({ layout: b.dataset.tcLayout }));
   for (const b of macroBtns) b.addEventListener('click', () => touch.setPrefs({ macros: b.dataset.tcMacros }));
   for (const b of visBtns) b.addEventListener('click', () => touch.setPrefs({ visibility: b.dataset.tcVis }));
   if (scaleEl) scaleEl.addEventListener('input', () => touch.setPrefs({ scale: Number(scaleEl.value) }));
@@ -1096,14 +1113,21 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
   if (hapEl) hapEl.addEventListener('change', () => touch.setPrefs({ haptics: hapEl.checked }));
   if (hapRow && !touch.canVibrate) hapRow.hidden = true;
 
+  let lastLayout = '', lastMacros = '';
   touch.onChange((p, { hasGamepad }) => {
     for (const b of modeBtns) b.setAttribute('aria-pressed', String(b.dataset.tcMode === p.mode));
+    for (const b of layoutBtns) b.setAttribute('aria-pressed', String(b.dataset.tcLayout === p.layout));
     for (const b of macroBtns) b.setAttribute('aria-pressed', String(b.dataset.tcMacros === p.macros));
     for (const b of visBtns) b.setAttribute('aria-pressed', String(b.dataset.tcVis === p.visibility));
     if (scaleEl) scaleEl.value = String(p.scale);
     if (opacityEl) opacityEl.value = String(p.opacity);
     if (hapEl) hapEl.checked = !!p.haptics;
     if (padNote) padNote.hidden = !(hasGamepad && p.visibility === 'auto');
+    if (p.layout !== lastLayout || p.macros !== lastMacros) {
+      lastLayout = p.layout;
+      lastMacros = p.macros;
+      fullscreen.layout();
+    }
   });
 
   $('stage').addEventListener('selectstart', (e) => {

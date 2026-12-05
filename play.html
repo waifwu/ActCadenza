@@ -281,13 +281,14 @@
   .mhud-fps[data-state="live"] { color: #e8fff1; text-shadow: 0 0 6px rgb(94 224 154 / .35), 0 1px 0 #000; }
   .mhud-fps[data-state="stop"] .info-dot { background: #7b8aa6; box-shadow: 0 0 0 1px #000; }
   .mhud-fps[data-state="err"] .info-dot { background: #ff5a6e; box-shadow: 0 0 0 1px #000, 0 0 7px rgb(255 90 110 / .85); }
-  .mhud-btn { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 9px; margin: 0;
+  .mhud-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 9px; margin: 0;
     font: italic 600 .84rem/1 var(--mb-serif); color: var(--mb-ink); cursor: pointer; touch-action: manipulation;
     background: linear-gradient(180deg, #0d1c3d, #030712);
     border: 1.5px solid var(--mb-edge); border-radius: 5px;
     box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgb(255 255 255 / .08), 0 3px 10px rgb(0 0 0 / .55);
     text-shadow: 0 0 6px rgb(59 130 255 / .4), 0 1px 0 #000; white-space: nowrap;
     transition: transform .08s, color .12s, background-color .12s, border-color .12s, text-shadow .12s; }
+  .mhud-btn::after { content: ""; position: absolute; inset: -7px -2px; }
   .mhud-btn.mhud-menu { background: linear-gradient(90deg, rgb(32 82 184 / .68), rgb(6 12 28 / .96) 84%); color: #fff;
     text-shadow: 0 0 7px var(--mb-glow), 0 1px 0 #000; }
   .mhud-btn:active { transform: scale(.94); color: #fff; text-shadow: 0 0 8px var(--mb-glow), 0 1px 0 #000;
@@ -357,14 +358,16 @@
     padding: 5px 12px max(7px, env(safe-area-inset-bottom));
     background: rgb(4 8 18 / .94); border-top: 1px solid rgb(228 238 252 / .14);
     font: italic .76rem/1.2 var(--mb-serif); color: var(--mb-dim); }
-  #mob-rotate-dismiss { border: 0; background: transparent; color: var(--mb-dim); padding: 2px 6px; font-size: .85rem; cursor: pointer; }
+  #mob-rotate-dismiss { position: relative; border: 0; background: transparent; color: var(--mb-dim); padding: 2px 6px; font-size: .85rem; cursor: pointer; }
+  #mob-rotate-dismiss::after { content: ""; position: absolute; inset: -10px; }
 
-  /* ---- Touch control visuals (midnight-sapphire glass & Melty jewel buttons) */
+  /* ---- Touch control visuals (midnight-sapphire glass & Act Cadenza 5-button + Dash jewels) */
   #touch-layer { --tc-scale: 1; --tc-opacity: .9; opacity: calc(var(--tc-opacity) * var(--tc-dim, 1)); transition: opacity .15s; }
   #touch-layer[data-mode="stick"] .tc-dpad { display: none; }
   #touch-layer[data-mode="dpad"] .tc-stick-base { display: none; }
-  #touch-layer[data-macros="dash"] .tc-macro[data-group="extra"] { display: none; }
-  #touch-layer[data-macros="none"] .tc-macros { display: none; }
+  #touch-layer[data-macros="dash"] .tc-macros { display: none; }
+  #touch-layer[data-macros="none"] .tc-macros,
+  #touch-layer[data-macros="none"] .tc-btn[data-group="dash"] { display: none; }
 
   .tc-dpad { --dpad: clamp(120px, 34vmin, 146px); width: var(--dpad); height: var(--dpad); flex: none;
     transform: scale(var(--tc-scale)); will-change: transform; }
@@ -406,44 +409,72 @@
     background: radial-gradient(circle at 36% 30%, #4b8eff 0%, #174099 60%, #071433 100%);
     border: 2px solid rgb(240 246 255 / .9); box-shadow: 0 0 0 1px #000, 0 4px 12px rgb(0 0 0 / .75); }
 
-  /* Right thumb: Act Cadenza macro deck (A+B Dash, Q Quick, B+C Heat) + staggered 2x2 jewel arc */
-  .tc-cluster { display: flex; flex-direction: column; align-items: flex-end; gap: 11px; flex: none;
+  /* Right thumb: Act Cadenza 5-button + Dash jewel cluster + optional A+B+C Heat/Spark bar */
+  .tc-cluster { --btn: clamp(44px, 11.8vmin, 52px); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex: none;
     transform: scale(var(--tc-scale)); will-change: transform; }
-  .tc-macros { display: grid; grid-template-columns: 1fr 1.15fr; gap: 6px; width: 148px; }
-  .tc-macro { display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    min-height: 36px; padding: 4px 5px; border-radius: 7px;
-    background: linear-gradient(180deg, rgb(14 30 66 / .94), rgb(5 10 24 / .97));
-    border: 1.5px solid var(--mb-edge);
-    box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgb(255 255 255 / .1), 0 4px 12px rgb(0 0 0 / .55);
-    color: #fff; --mb-btn: 1.06rem; --mb-btn-fs: .6rem; --mb-btn-bw: 1.25px; --mb-plus: .6rem;
+  .tc-macros { display: flex; justify-content: stretch; width: calc(var(--btn) * 3 + 12px); }
+  .tc-macro { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    min-height: 38px; padding: 4px 8px; border-radius: 999px;
+    background: linear-gradient(90deg, rgb(38 88 196 / .68), rgb(16 32 70 / .94) 52%, rgb(118 22 44 / .72));
+    border: 1.5px solid rgb(245 232 196 / .86);
+    box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgb(255 255 255 / .16), 0 4px 12px rgb(0 0 0 / .55);
+    color: #fff; --mb-btn: 1.06rem; --mb-btn-fs: .58rem; --mb-btn-bw: 1.25px; --mb-plus: .56rem;
     transition: transform .05s, border-color .06s, box-shadow .06s, background-color .06s; }
-  .tc-macro-ab { grid-column: 1 / -1; min-height: 38px; padding: 4px 10px;
-    border-color: rgb(245 232 188 / .88);
-    background: linear-gradient(90deg, rgb(32 82 184 / .66), rgb(6 14 32 / .96) 76%);
-    --mb-btn: 1.18rem; --mb-btn-fs: .66rem; --mb-plus: .68rem; }
-  .tc-macro-q { border-color: rgb(210 185 255 / .84); }
-  .tc-macro-bc { --mb-btn: .96rem; --mb-btn-fs: .54rem; --mb-plus: .52rem; }
   .tc-macro .mb-combo { gap: 1.5px; }
-  .tc-macro-sub { font: italic 600 .76rem/1 var(--mb-serif); color: #dceaff; text-shadow: 0 0 6px var(--mb-glow), 0 1px 0 #000; margin-left: 1px; }
-  .tc-macro.active { transform: scale(.93); border-color: #fff;
-    background: linear-gradient(180deg, rgb(58 124 245 / .96), rgb(18 46 112 / .98));
-    box-shadow: 0 0 0 1px #000, 0 0 16px var(--mb-glow); }
+  .tc-macro-sub { font: italic 600 .8rem/1 var(--mb-serif); color: #ffeed2; text-shadow: 0 0 7px rgb(245 180 55 / .5), 0 1px 0 #000; margin-left: 2px; }
+  .tc-macro.active { transform: scale(.94); border-color: #fff;
+    background: linear-gradient(90deg, rgb(64 132 250 / .95), rgb(186 44 74 / .95));
+    box-shadow: 0 0 0 1px #000, 0 0 18px rgb(255 204 102 / .55); }
 
-  .tc-face { --btn: clamp(48px, 13.5vmin, 58px); display: grid; grid-template-columns: var(--btn) var(--btn);
-    gap: 10px 10px; padding: 0 2px 4px 10px; }
+  .tc-face { display: grid; grid-template-columns: repeat(3, var(--btn));
+    grid-template-areas:
+      "a b c"
+      "d q dash";
+    gap: 9px 6px; padding: 5px 0 6px; }
   .tc-btn { width: var(--btn); height: var(--btn); font-size: calc(var(--btn) * .42); border-width: 2px;
+    transform: translate(var(--tx, 0px), var(--ty, 0px));
     box-shadow: 0 0 0 1.5px #000, inset 0 2px 3px rgb(255 255 255 / .3), 0 6px 16px rgb(0 0 0 / .6);
     transition: transform .05s, filter .06s, box-shadow .06s; }
-  .tc-btn-a { transform: translateX(-8px); }
-  .tc-btn-d { transform: translate(-5px, 4px); }
-  .tc-btn-b { transform: translateX(0); }
-  .tc-btn-c { transform: translate(2px, 4px); }
+  .tc-btn-a { grid-area: a; --tx: 0px; --ty: 5px; }
+  .tc-btn-b { grid-area: b; --tx: 0px; --ty: -4px; }
+  .tc-btn-c { grid-area: c; --tx: 0px; --ty: 1px; }
+  .tc-btn-d { grid-area: d; --tx: 0px; --ty: 5px; }
+  .tc-btn-q { grid-area: q; --tx: 0px; --ty: -4px; }
+  .tc-btn-dash { grid-area: dash; --tx: 0px; --ty: 1px;
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .tc-btn-dash .tc-btn-letter { font-size: calc(var(--btn) * .27); line-height: 1; letter-spacing: -.02em; }
+  .tc-btn-dash .tc-btn-sub { font: 700 calc(var(--btn) * .17)/1 var(--mb-sans); letter-spacing: .07em;
+    color: #d6fbff; text-shadow: 0 1px 1px #000; }
   .tc-btn.active { filter: brightness(1.36); border-color: #fff;
+    transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(.92);
     box-shadow: 0 0 0 1.5px #000, inset 0 0 12px rgb(255 255 255 / .55), 0 0 20px rgb(255 255 255 / .45); }
-  .tc-btn-a.active { transform: translateX(-8px) scale(.92); }
-  .tc-btn-d.active { transform: translate(-5px, 4px) scale(.92); }
-  .tc-btn-b.active { transform: scale(.92); }
-  .tc-btn-c.active { transform: translate(2px, 4px) scale(.92); }
+
+  /* Alternate 2-column staggered big-button arc layout */
+  #touch-layer[data-layout="arc"] .tc-cluster { --btn: clamp(48px, 13.4vmin, 58px); gap: 9px; }
+  #touch-layer[data-layout="arc"] .tc-macros { width: calc(var(--btn) * 2 + 18px); }
+  #touch-layer[data-layout="arc"] .tc-face { grid-template-columns: repeat(2, var(--btn));
+    grid-template-areas:
+      "b c"
+      "a d"
+      "q dash";
+    gap: 8px 10px; padding: 2px 2px 6px 10px; }
+  #touch-layer[data-layout="arc"] .tc-btn-b { --tx: 0px; --ty: 0px; }
+  #touch-layer[data-layout="arc"] .tc-btn-c { --tx: 2px; --ty: 4px; }
+  #touch-layer[data-layout="arc"] .tc-btn-a { --tx: -8px; --ty: 0px; }
+  #touch-layer[data-layout="arc"] .tc-btn-d { --tx: -4px; --ty: 4px; }
+  #touch-layer[data-layout="arc"] .tc-btn-q { --tx: -6px; --ty: 2px; }
+  #touch-layer[data-layout="arc"] .tc-btn-dash { --tx: 0px; --ty: 6px; }
+
+  /* Portrait button sizing: generous 50px jewels on standard phones, clean fit down to 320px */
+  body.mobile.mobile-portrait #touch-layer[data-layout="arcade"] .tc-cluster { --btn: clamp(44px, 12.8vw, 54px); gap: 12px; }
+  body.mobile.mobile-portrait #touch-layer[data-layout="arcade"] .tc-face { gap: 11px 7px; }
+  body.mobile.mobile-portrait #touch-layer[data-layout="arcade"] .tc-macros { width: calc(var(--btn) * 3 + 14px); }
+  @media (max-width: 350px) {
+    body.mobile.mobile-portrait .tc-dpad { --dpad: 112px; }
+    body.mobile.mobile-portrait #touch-layer[data-layout="arcade"] .tc-cluster { --btn: 44px; }
+    body.mobile.mobile-portrait #touch-layer[data-layout="arcade"] .tc-face { gap: 8px 4px; }
+    body.mobile.mobile-portrait #touch-layer[data-layout="arcade"] .tc-macros { width: calc(var(--btn) * 3 + 8px); }
+  }
 
   /* ---- Mobile Menu Drawer (<dialog id="mobile-drawer">) */
   #mobile-drawer { margin: 0 0 0 auto; padding: 0; border: 0; border-left: 2px solid var(--mb-edge);
@@ -485,7 +516,7 @@
   .md-sec h2 { margin: 0; font: italic 600 .92rem/1.2 var(--mb-serif); color: #fff; text-shadow: 0 0 6px var(--mb-glow); }
   .md-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: italic .84rem/1.2 var(--mb-serif); color: var(--mb-dim); }
   .md-seg { display: inline-flex; border: 1.5px solid rgb(228 238 252 / .55); border-radius: 6px; overflow: hidden; }
-  .md-seg button { margin: 0; padding: 6px 10px; border: 0; border-right: 1px solid rgb(228 238 252 / .25); border-radius: 0;
+  .md-seg button { margin: 0; min-block-size: max(34px, var(--target-size, 24px)); padding: 6px 10px; border: 0; border-right: 1px solid rgb(228 238 252 / .25); border-radius: 0;
     font: 600 .76rem/1 var(--mb-sans); color: var(--mb-dim); background: #071022; cursor: pointer; }
   .md-seg button:last-child { border-right: 0; }
   .md-seg button[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #3274f0, #163d94); text-shadow: 0 1px 0 #000; }
@@ -536,7 +567,7 @@
         <div title="As the attack arrives"><dt>Shield</dt><dd><span class="mb-btn d">D</span></dd></div>
         <div title="Right after a successful shield"><dt>Shield counter</dt><dd aria-label="quarter circle forward plus D"><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn d">D</span></dd></div>
         <div title="A special move done with C: stronger, for 100% gauge"><dt>EX move</dt><dd aria-label="special plus C"><span class="mb-tag">special</span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span></dd></div>
-        <div title="Activate Heat / Blood Heat (neutral Q, or B+C / A+B+C)"><dt>Heat</dt><dd aria-label="Q or B plus C"><span class="mb-btn q">Q</span><span class="mb-conj">or</span><span class="mb-combo"><span class="mb-btn b">B</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span></dd></div>
+        <div title="Activate Heat / Blood Heat / Circuit Spark (neutral Q, A+B+C, or B+C)"><dt>Heat</dt><dd aria-label="Q or A plus B plus C"><span class="mb-btn q">Q</span><span class="mb-conj">or</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span></dd></div>
         <div title="With 300% gauge or in Heat"><dt>Arc Drive</dt><dd aria-label="half circle forward plus C"><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:135deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span></dd></div>
       </dl>
     </section>
@@ -622,7 +653,7 @@
       <button type="button" id="md-fullscreen" hidden>Full screen</button>
       <button type="button" id="md-sound" class="span2" hidden>Enable sound</button>
     </div>
-    <p class="md-keys">In the menus <span class="mb-btn a">A</span> confirms and <span class="mb-btn b">B</span> goes back. The game waits while this menu is open.</p>
+    <p class="md-keys">Menus: <span class="mb-btn a">A</span> confirms, <span class="mb-btn b">B</span> goes back. Battle: <span class="mb-btn q">Q</span> is Quick Action (→+Q Throw, ↓+Q Evade, Q Heat). The game waits while this menu is open.</p>
     <p class="md-ios-hint" id="md-ios-hint" hidden>Tip: tap Share → Add to Home Screen on iPhone for full-screen play.</p>
     <section class="md-sec" aria-label="Touch control preferences">
       <h2>Touch Controls</h2>
@@ -634,11 +665,18 @@
         </div>
       </div>
       <div class="md-row">
-        <span>Macros</span>
-        <div class="md-seg" role="group" aria-label="Macro buttons">
+        <span>Button layout</span>
+        <div class="md-seg" role="group" aria-label="Right button layout">
+          <button type="button" data-tc-layout="arcade" aria-pressed="true">Arcade</button>
+          <button type="button" data-tc-layout="arc" aria-pressed="false">Arc</button>
+        </div>
+      </div>
+      <div class="md-row">
+        <span>Shortcuts</span>
+        <div class="md-seg" role="group" aria-label="Shortcut buttons">
           <button type="button" data-tc-macros="all" aria-pressed="true">All</button>
           <button type="button" data-tc-macros="dash" aria-pressed="false">Dash</button>
-          <button type="button" data-tc-macros="none" aria-pressed="false">Off</button>
+          <button type="button" data-tc-macros="none" aria-pressed="false">5-Btn</button>
         </div>
       </div>
       <div class="md-row">
@@ -673,7 +711,7 @@
         <div><dt>Shield</dt><dd><span class="mb-btn d">D</span></dd></div>
         <div><dt>Shield counter</dt><dd><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn d">D</span></dd></div>
         <div><dt>EX move</dt><dd><span class="mb-tag">special</span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span></dd></div>
-        <div><dt>Heat</dt><dd><span class="mb-btn q">Q</span><span class="mb-conj">or</span><span class="mb-combo"><span class="mb-btn b">B</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span></dd></div>
+        <div><dt>Heat</dt><dd><span class="mb-btn q">Q</span><span class="mb-conj">or</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span></dd></div>
         <div><dt>Arc Drive</dt><dd><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:135deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span></dd></div>
       </dl>
     </details>

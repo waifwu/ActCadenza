@@ -97,6 +97,10 @@ p, li { text-wrap: pretty; }
   background: radial-gradient(circle at 38% 30%, #8d4ce6 0%, #431c7d 60%, #140728 100%);
   border-color: rgb(235 218 255 / .92);
   box-shadow: 0 0 0 1px #000, inset 0 1px 1px rgb(230 208 255 / .38), 0 0 6px rgb(162 96 255 / .38); }
+.mb-btn.dash {
+  background: radial-gradient(circle at 38% 30%, #24a4b8 0%, #0d4b5e 60%, #041720 100%);
+  border-color: rgb(198 248 255 / .92);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 1px rgb(200 250 255 / .38), 0 0 6px rgb(46 212 232 / .36); }
 .mb-combo { display: inline-flex; align-items: center; gap: 1.5px; vertical-align: middle; }
 
 /* ------------------------------------------------------------ pages with body.mb */
