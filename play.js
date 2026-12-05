@@ -12,6 +12,7 @@
 //   mute=1               sound runs muted (gain 0)
 //   audioLatency=MS      audio playout lag behind mix (default 25; 40 on touch)
 //   movie=skip|end|play  opening movie control (maps to MBR_MOVIE)
+//   lowlatency=1|0       a canvas shown without the page's compositing (Settings: Low latency)
 //   touch=1|0            force phone/touch or desktop layout
 //   prefetch=0|1|rules   prefetch control
 //   traceReads=1         record game archive reads into window.mbrReadTrace
@@ -566,9 +567,14 @@ async function prefetchNextScreens(fs, host, list) {
   return runPrefetch(fs, list.entries.filter((e) => !(e.desktop && phone)), { mounts: MOUNTS, isBusy: () => host.readsPending > 0 });
 }
 
-const MUSIC_HEAD = 256 << 10;
-const STAGE_FILE = 'mbac/02.p';
+// A battle load reads the stage's data from 05.p in one read of several MiB, and the stage's
+// music from 10.p (the whole track in one read) some 480 frames later, as the round begins: the
+// game stops for that read. What followed a stage's data last time is fetched as soon as the
+// stage's data is read again.
+const STAGE_FILE = 'mbac/05.p';
+const STAGE_MIN = 1 << 20;
 const MUSIC_FILES = ['mbac/10.p'];
+const MUSIC_AFTER_FRAMES = 60; // the loading jingle is read in the load's own frames
 const STAGE_MUSIC_KEY = 'mbac.stageMusic.v1';
 
 function musicAhead(fs, host, list) {
@@ -582,29 +588,26 @@ function musicAhead(fs, host, list) {
     const path = mount && `${mount.path}\\${file.slice(slash + 1)}`;
     if (path && fs.exists(path)) { host.musicAhead++; fs.prefetch(path, offset, length).catch(() => {}); }
   };
-  let stage = null, stageBase = null, stageAt = -1e9;
+  let stage = null, stageFrame = 0, stageAt = -1e9;
   host.musicAhead = 0;
   host.onGameRead = (file, position, n) => {
     for (const r of rules) {
       if (r.after.file === file && r.after.offset === position) for (const [o, l] of r.then.ranges) ahead(r.then.file, o, l);
     }
     const now = performance.now();
-    if (file === STAGE_FILE) {
-      const more = stageBase !== null && position >= stageBase && position < stageBase + (32 << 20) && now - stageAt < 60000;
-      if (!more) {
-        stageBase = position;
-        stage = `${file}@${position}`;
-        const m = known[stage];
-        if (m) ahead(m[0], m[1], MUSIC_HEAD);
-      }
+    if (file === STAGE_FILE && n >= STAGE_MIN) {
+      stage = `${file}@${position}`;
+      stageFrame = host.frames | 0;
       stageAt = now;
-    } else if (stage && n === MUSIC_HEAD && MUSIC_FILES.includes(file) && now - stageAt < 120000) {
       const m = known[stage];
-      if (!m || m[0] !== file || m[1] !== position) {
-        known[stage] = [file, position];
+      if (m && m[2] > 0) ahead(m[0], m[1], m[2]);
+    } else if (stage && MUSIC_FILES.includes(file) && (host.frames | 0) > stageFrame + MUSIC_AFTER_FRAMES && now - stageAt < 120000) {
+      const m = known[stage];
+      if (!m || m[0] !== file || m[1] !== position || m[2] !== n) {
+        known[stage] = [file, position, n];
         try {
           const kept = JSON.parse(localStorage.getItem(STAGE_MUSIC_KEY) || '{}');
-          kept[stage] = [file, position];
+          kept[stage] = [file, position, n];
           localStorage.setItem(STAGE_MUSIC_KEY, JSON.stringify(kept));
         } catch { /* not kept */ }
       }
@@ -1276,7 +1279,10 @@ async function main() {
       mounts: MOUNTS,
       cwd: GUEST_DIR,
       blockSize: 256 << 10,
-      cacheBytes: 256 << 20,
+      // A phone gets a quarter of the cache: the game's own memory is one block of 608 MiB, and a
+      // browser on a phone closes a tab that asks for much more. Reads larger than half the cache
+      // (a character's data in one read of some 32 MiB) go past it.
+      cacheBytes: (document.body.classList.contains('mobile') ? 64 : 256) << 20,
       readAhead: (Number(params.get('readAhead')) || 1024) << 10,
       freshAhead: (Number(params.get('freshAhead')) || 256) << 10,
       onWarning: params.get('run') ? (kind, detail) => console.warn(`[play] storage: ${kind}: ${detail}`) : storageNotices(),
@@ -1343,7 +1349,7 @@ async function main() {
     MBR_LOG: unattended ? '/out/hle.log' : '/dev/null',
     MBR_OUT: '/out/frames',
     ...(unattended ? {} : { MBR_FRAMES_LOG: '0' }),
-    ...(!unattended && document.body.classList.contains('mobile') ? { MBR_SOUND_AHEAD: '700', MBR_UNPACK_CACHE_MB: '24' } : {}),
+    ...(!unattended && document.body.classList.contains('mobile') ? { MBR_SOUND_AHEAD: '700' } : {}),
     ...firstStartEnv,
     ...prefs.env,
     ...cfg.env,
@@ -1352,7 +1358,6 @@ async function main() {
   if (params.get('slice') === '0') env.MBR_THREAD_SLICE = '0';
   if (params.get('sound')) env.MBR_SOUND = params.get('sound') === '0' ? '0' : '1';
   if (params.get('movie')) env.MBR_MOVIE = params.get('movie');
-  if (params.get('lowlatency') === '1') env.MBR_LOW_LATENCY = '1';
 
   const host = makeHost(fs, cfg);
   if (cfg.persist !== false) {

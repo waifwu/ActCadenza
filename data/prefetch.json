@@ -1,8 +1,18 @@
 {
-  "about": "Startup and menu look-ahead ranges for MELTY BLOOD Act Cadenza Ver.B (offsets in the original files; negative offsets count from the end). Stage music mappings are also learned dynamically in localStorage as stages are played.",
+  "about": "What the game reads after start-up, recorded with play.html?traceReads=1 in scripted runs (title, VERSUS, character select with the cursor on every character, two matches with other characters). entries, fetched in this order by lib/prefetch.js once the game runs: the logos and the title screen; the start and the end of the opening movie; character select as it opens (its pictures, its music, the two characters under the cursors). The jingles of the battle loading screen and the result screen need no entry: both lie in the 256 KiB block of 10.p that character select's music begins in. The opening movie's start is for every device: the game reads it as the movie begins, whether or not the movie is then skipped. The entries marked desktop are not fetched on phones: every character's portraits (three stretches of 00.p), preview sprites (one stretch of 02.p) and palettes (65,540 bytes each), so that moving the cursor over the roster never waits for a download. Offsets are in the original files; a negative offset counts from the end. rules: when the game reads `after` (character select's music, 10.p at 32440320), fetch `then`: what a battle load read in both recorded matches whoever fights (not the characters' own data in 02.p nor the stage's in 05.p). stageMusic: a stage's data in 05.p and the music track (file, offset, length in 10.p) the game reads as the round begins; one stage was recorded, the page learns the others as they are played (play.js musicAhead).",
   "entries": [
-    { "file": "mbac/MBAC_OP.mpg", "ranges": [[0, 2097152], [-262144, 262144]] }
+    {"file":"mbac/00.p","ranges":[[58933022,84751],[84630237,2634519]]},
+    {"file":"mbac/03.p","ranges":[[2957,5040]]},
+    {"file":"mbac/MBAC_OP.mpg","ranges":[[0,2097152],[-262144,262144]]},
+    {"file":"mbac/10.p","ranges":[[32440320,323079]]},
+    {"file":"mbac/00.p","ranges":[[473121,52484],[1819565,22161],[1993513,34171],[29914349,1261952],[33708777,139399],[34058813,165464],[34772085,308178],[35335460,47416],[57658329,465842],[58387426,104848]]},
+    {"file":"mbac/06.p","ranges":[[3130027,352910],[30413394,167219]]},
+    {"file":"mbac/02.p","ranges":[[93216257,263272],[96572409,347544],[235712738,65540],[460735977,65540]]},
+    {"file":"mbac/00.p","desktop":true,"ranges":[[1841726,194863],[31176301,3190289],[35080263,322139]]},
+    {"file":"mbac/02.p","desktop":true,"ranges":[[91073745,5846208],[13627532,65540],[34978974,65540],[48156495,65540],[77906715,65540],[90793038,65540],[169062117,65540],[198007995,65540],[209505154,65540],[243294351,65540],[256488338,65540],[264331050,65540],[314701598,65540],[330323049,65540],[355839580,65540],[364611771,65540],[377860413,65540],[392226647,65540],[409692611,65540],[426759307,65540]]}
   ],
-  "rules": [],
-  "stageMusic": {}
+  "rules": [
+    {"after":{"file":"mbac/10.p","offset":32440320},"then":{"file":"mbac/00.p","ranges":[[55607848,105239],[58673362,72452],[87273518,728874]]}}
+  ],
+  "stageMusic": {"mbac/05.p@71921020":["mbac/10.p",5373952,677727]}
 }

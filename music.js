@@ -3,7 +3,7 @@
 // via Range requests or 256 KiB static-site pieces.
 
 import { decodePkTable, pkEntryCount, pkMaxCount, pkTableBytes, PK_HEADER_SIZE } from './lib/pkfile.js';
-import { OffsetMap } from './lib/ptrim.js';
+import { OffsetMap, pieceList } from './lib/ptrim.js';
 
 const $ = (id) => document.getElementById(id);
 const embedded = new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window;
@@ -39,12 +39,13 @@ async function fetchPart(part, s, e, wholeFetch) {
 
 function archive(f) {
   const map = new OffsetMap(f.segments, f.size);
-  const parts = f.chunks
-    ? f.chunks.map((c) => ({ url: new URL(c.path, manifestUrl).href, size: c.size }))
+  const chunks = f.chunks || pieceList(f);
+  const parts = chunks
+    ? chunks.map((c) => ({ url: new URL(c.path, manifestUrl).href, size: c.size }))
     : [{ url: new URL(f.path, manifestUrl).href, size: f.storedSize }];
   const off = [0];
   for (const p of parts) off.push(off[off.length - 1] + p.size);
-  const wholeFetch = !!(f.chunks && f.chunkSize <= (1 << 20)) || f.storedSize <= (1 << 20);
+  const wholeFetch = !!(chunks && f.chunkSize <= (1 << 20)) || f.storedSize <= (1 << 20);
   return {
     size: f.size,
     wholeFetch,

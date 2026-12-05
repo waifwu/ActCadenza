@@ -376,35 +376,52 @@
       radial-gradient(circle at 50% 45%, rgb(16 36 78 / .86) 0%, rgb(7 15 34 / .92) 66%, rgb(3 7 16 / .96) 100%);
     border: 2px solid rgb(228 238 252 / .58);
     box-shadow: 0 0 0 1px #000, inset 0 0 18px rgb(0 0 0 / .7), 0 8px 22px rgb(0 0 0 / .55); }
-  .tc-dpad-ring.held { border-color: rgb(165 206 255 / .9); box-shadow: 0 0 0 1px #000, 0 0 16px rgb(59 130 255 / .36), inset 0 0 18px rgb(0 0 0 / .65); }
+  /* Every pressed or held look below is an overlay (a pseudo-element, or the arrow's lit copy)
+     that is painted once and only fades in and out, plus a scale: opacity and transform, which
+     the compositor does without repainting the control on every touch. An overlay lies on the
+     control's padding box and draws the lit border as a ring outside it (a spread shadow), so
+     it covers the control's own border whatever width the browser gives that. */
+  .tc-dpad-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    box-shadow: 0 0 0 2px rgb(149 187 233), 0 0 0 3px #000, 0 0 16px 2px rgb(59 130 255 / .36); opacity: 0; transition: opacity .06s; will-change: opacity; pointer-events: none; }
+  .tc-dpad-ring.held::before { opacity: 1; }
   .tc-dir { position: absolute; display: grid; place-items: center; width: 34%; height: 34%;
-    color: rgb(228 238 252 / .72); --mb-arr: 17px; transition: color .06s, transform .06s, filter .06s; }
+    color: rgb(228 238 252 / .72); --mb-arr: 17px; transition: transform .06s; }
+  .tc-dir > * { grid-area: 1 / 1; }
+  .tc-dir .tc-dir-lit { color: #fff; filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 8px var(--mb-glow)) drop-shadow(0 0 2px #fff);
+    opacity: 0; transition: opacity .06s; will-change: opacity; pointer-events: none; }
   .tc-dir-up { top: 4%; left: 33%; }
   .tc-dir-down { bottom: 4%; left: 33%; }
   .tc-dir-left { left: 4%; top: 33%; }
   .tc-dir-right { right: 4%; top: 33%; }
-  .tc-dir.active { color: #fff; transform: scale(1.16); filter: drop-shadow(0 0 8px var(--mb-glow)) drop-shadow(0 0 2px #fff); }
+  .tc-dir.active { transform: scale(1.16); }
+  .tc-dir.active .tc-dir-lit { opacity: 1; }
   .tc-diag { position: absolute; width: 7px; height: 7px; border-radius: 50%;
-    background: rgb(228 238 252 / .24); border: 1px solid rgb(0 0 0 / .6); transition: background-color .06s, box-shadow .06s; }
+    background: rgb(228 238 252 / .24); border: 1px solid rgb(0 0 0 / .6); }
+  .tc-diag::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid rgb(0 0 0 / .6);
+    background: #66a6ff; box-shadow: 0 0 9px var(--mb-glow), 0 0 3px #fff; opacity: 0; transition: opacity .06s; will-change: opacity; pointer-events: none; }
   .tc-diag-nw { top: 18%; left: 18%; }
   .tc-diag-ne { top: 18%; right: 18%; }
   .tc-diag-sw { bottom: 18%; left: 18%; }
   .tc-diag-se { bottom: 18%; right: 18%; }
-  .tc-diag.active { background: #66a6ff; box-shadow: 0 0 9px var(--mb-glow), 0 0 3px #fff; }
+  .tc-diag.active::after { opacity: 1; }
   .tc-dpad-nub { position: absolute; top: 50%; left: 50%; width: 26%; height: 26%; margin: -13% 0 0 -13%; border-radius: 50%;
     background: radial-gradient(circle at 38% 32%, rgb(58 124 245 / .86), rgb(10 22 52 / .96) 72%);
     border: 1.5px solid rgb(228 238 252 / .66); box-shadow: 0 2px 8px rgb(0 0 0 / .75); pointer-events: none;
     will-change: transform; transition: transform .09s ease-out; }
-  .tc-dpad-ring.held .tc-dpad-nub { transition: none; border-color: rgb(210 232 255 / .92);
-    box-shadow: 0 0 12px rgb(59 130 255 / .6), 0 2px 8px rgb(0 0 0 / .75); }
+  .tc-dpad-nub::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    box-shadow: 0 0 0 1.5px rgb(194 215 239), 0 0 12px 1.5px rgb(59 130 255 / .6); opacity: 0; transition: opacity .06s; will-change: opacity; pointer-events: none; }
+  .tc-dpad-ring.held .tc-dpad-nub { transition: none; }
+  .tc-dpad-ring.held .tc-dpad-nub::after { opacity: 1; }
 
   .tc-stick-base { position: absolute; left: 50%; top: 58%; width: clamp(114px, 32vmin, 138px); height: clamp(114px, 32vmin, 138px);
     transform: translate(-50%, -50%) scale(var(--tc-scale)); border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, rgb(10 22 48 / .38) 0%, rgb(4 10 24 / .64) 100%);
     border: 2px dashed rgb(228 238 252 / .38); box-shadow: inset 0 0 14px rgb(0 0 0 / .5);
     opacity: .55; transition: opacity .1s; }
-  .tc-stick-base.active { opacity: 1; border-style: solid; border-color: rgb(160 202 255 / .88);
-    box-shadow: 0 0 18px rgb(59 130 255 / .34), inset 0 0 14px rgb(0 0 0 / .6); }
+  .tc-stick-base::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    box-shadow: 0 0 0 2px rgb(142 180 229), 0 0 18px 2px rgb(59 130 255 / .34); opacity: 0; transition: opacity .06s; will-change: opacity; pointer-events: none; }
+  .tc-stick-base.active { opacity: 1; }
+  .tc-stick-base.active::before { opacity: 1; }
   .tc-stick-knob { position: absolute; top: 50%; left: 50%; width: 42%; height: 42%; margin: -21% 0 0 -21%; border-radius: 50%;
     background: radial-gradient(circle at 36% 30%, #4b8eff 0%, #174099 60%, #071433 100%);
     border: 2px solid rgb(240 246 255 / .9); box-shadow: 0 0 0 1px #000, 0 4px 12px rgb(0 0 0 / .75); }
@@ -419,12 +436,14 @@
     border: 1.5px solid rgb(245 232 196 / .86);
     box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgb(255 255 255 / .16), 0 4px 12px rgb(0 0 0 / .55);
     color: #fff; --mb-btn: 1.06rem; --mb-btn-fs: .58rem; --mb-btn-bw: 1.25px; --mb-plus: .56rem;
-    transition: transform .05s, border-color .06s, box-shadow .06s, background-color .06s; }
+    position: relative; isolation: isolate; transition: transform .05s; }
+  .tc-macro::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+    background: linear-gradient(90deg, rgb(64 132 250 / .95), rgb(186 44 74 / .95));
+    box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #000, 0 0 18px 1.5px rgb(255 204 102 / .55); opacity: 0; transition: opacity .06s; will-change: opacity; pointer-events: none; }
   .tc-macro .mb-combo { gap: 1.5px; }
   .tc-macro-sub { font: italic 600 .8rem/1 var(--mb-serif); color: #ffeed2; text-shadow: 0 0 7px rgb(245 180 55 / .5), 0 1px 0 #000; margin-left: 2px; }
-  .tc-macro.active { transform: scale(.94); border-color: #fff;
-    background: linear-gradient(90deg, rgb(64 132 250 / .95), rgb(186 44 74 / .95));
-    box-shadow: 0 0 0 1px #000, 0 0 18px rgb(255 204 102 / .55); }
+  .tc-macro.active { transform: scale(.94); }
+  .tc-macro.active::after { opacity: 1; }
 
   .tc-face { display: grid; grid-template-columns: repeat(3, var(--btn));
     grid-template-areas:
@@ -434,7 +453,11 @@
   .tc-btn { width: var(--btn); height: var(--btn); font-size: calc(var(--btn) * .42); border-width: 2px;
     transform: translate(var(--tx, 0px), var(--ty, 0px));
     box-shadow: 0 0 0 1.5px #000, inset 0 2px 3px rgb(255 255 255 / .3), 0 6px 16px rgb(0 0 0 / .6);
-    transition: transform .05s, filter .06s, box-shadow .06s; }
+    position: relative; transition: transform .05s; }
+  .tc-btn::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(circle, rgb(255 255 255 / .2) 35%, rgb(255 255 255 / .52) 100%);
+    box-shadow: 0 0 0 2px #fff, 0 0 20px rgb(255 255 255 / .45);
+    opacity: 0; transition: opacity .06s; will-change: opacity; }
   .tc-btn-a { grid-area: a; --tx: 0px; --ty: 5px; }
   .tc-btn-b { grid-area: b; --tx: 0px; --ty: -4px; }
   .tc-btn-c { grid-area: c; --tx: 0px; --ty: 1px; }
@@ -445,9 +468,8 @@
   .tc-btn-dash .tc-btn-letter { font-size: calc(var(--btn) * .27); line-height: 1; letter-spacing: -.02em; }
   .tc-btn-dash .tc-btn-sub { font: 700 calc(var(--btn) * .17)/1 var(--mb-sans); letter-spacing: .07em;
     color: #d6fbff; text-shadow: 0 1px 1px #000; }
-  .tc-btn.active { filter: brightness(1.36); border-color: #fff;
-    transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(.92);
-    box-shadow: 0 0 0 1.5px #000, inset 0 0 12px rgb(255 255 255 / .55), 0 0 20px rgb(255 255 255 / .45); }
+  .tc-btn.active { transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(.92); }
+  .tc-btn.active::after { opacity: 1; }
 
   /* Alternate 2-column staggered big-button arc layout */
   #touch-layer[data-layout="arc"] .tc-cluster { --btn: clamp(48px, 13.4vmin, 58px); gap: 9px; }

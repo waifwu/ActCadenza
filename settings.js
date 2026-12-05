@@ -8,7 +8,7 @@ import { writeZip } from './lib/zip.js';
 import { isPhoneLike } from './lib/touch-controls.js';
 import { PORT_START_APP_CFG, parseAppCfg, buildAppCfg, portStartAppCfg } from './lib/appcfg.js';
 import {
-  HOST_DEFAULTS, loadHostSettings, saveHostSettings, normalizeHostSettings, gameIsRunning,
+  HOST_DEFAULTS, defaultHostSettings, loadHostSettings, saveHostSettings, normalizeHostSettings, gameIsRunning,
   settingsZipFiles, parseSettingsZip, ZIP_SETTINGS_NAME,
 } from './lib/settings-store.js';
 
@@ -115,6 +115,7 @@ function readForm() {
       gameSpeed: rate,
       screenMode: radio('screenMode'),
       mouse: $('mouse').checked,
+      lowLatency: $('lowLatency').checked,
     }),
   };
 }
@@ -137,6 +138,7 @@ function writeForm(s) {
     $('audioLatency').value = String(h.audioLatency);
     if (s.frameRate === undefined) $('gameSpeed').value = String(h.gameSpeed);
     $('mouse').checked = !!h.mouse;
+    $('lowLatency').checked = !!h.lowLatency;
   }
   updateDirty();
 }
@@ -246,7 +248,7 @@ async function save() {
 async function reset() {
   const bytes = portStartAppCfg();
   await withUserFs((fs) => writeAppCfg(fs, bytes));
-  saveHostSettings(HOST_DEFAULTS);
+  saveHostSettings(defaultHostSettings()); // this device's defaults: a phone's differ from a desktop's
   if (embedded) { restartGame('Defaults restored.'); return; }
   await load();
   setMessage('Defaults restored and saved. cfg.cfg, _Ranking.dat and saved replays were kept.', 'ok');

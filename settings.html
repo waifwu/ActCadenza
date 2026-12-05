@@ -104,7 +104,7 @@
 
 <section aria-labelledby="host-h">
   <h2 id="host-h">This browser</h2>
-  <p class="help">Browser-port display and audio settings stored locally in this browser. URL parameters (<code>?scale=</code>, <code>?scaling=</code>, <code>?sound=</code>, <code>?audioLatency=</code>, <code>?mouse=</code>) override them.</p>
+  <p class="help">Browser-port display and audio settings stored locally in this browser. URL parameters (<code>?scale=</code>, <code>?scaling=</code>, <code>?sound=</code>, <code>?audioLatency=</code>, <code>?mouse=</code>, <code>?lowlatency=</code>) override them.</p>
   <div class="grid">
     <label for="scale" class="desk-only">Picture size</label>
     <select id="scale" class="desk-only">
@@ -128,6 +128,8 @@
       <span class="muted">(master volume on top of the game's BGM and SFX levels)</span></span>
     <label for="audioLatency">Audio latency</label>
     <span><input type="number" id="audioLatency" min="10" max="500" step="5"> ms <span class="muted">(raise if sound clicks or clips)</span></span>
+    <label for="lowLatency">Low latency</label>
+    <span><label class="check"><input type="checkbox" id="lowLatency"> Show frames without waiting for the page</label> <span class="muted">(off by default; where the browser supports it the picture reaches the screen a frame or two sooner, and it may tear)</span></span>
     <label for="mouse" class="desk-only">Mouse controls</label>
     <span class="desk-only"><label class="check"><input type="checkbox" id="mouse"> Use mouse in menus</label> <span class="muted">(off by default; wheel moves, left click A, right click B, middle click C)</span></span>
   </div>
