@@ -32,6 +32,51 @@ function setupWakeLock() {
   acquire();
 }
 
+// The viewport line asks for no zooming, but Safari lets people zoom every page, and the
+// touch-action rules alone have not kept it out. So: a touch on the parts of the controller
+// that work by pointer events is claimed outright (they need no click, and a claimed touch
+// cannot start a double-tap or a pinch), two fingers moving are refused, and so is Safari's
+// own pinch event. If the page is zoomed in anyway, all of that steps aside (and the page says
+// so) until it is back to normal size: what keeps a pinch out would also keep the way back out.
+function setupZoomGuard(releaseAll) {
+  const vv = window.visualViewport;
+  const note = $('pad-zoom-note');
+  const root = document.documentElement;
+  let zoomed = false;
+  const sync = () => {
+    const now = !!vv && vv.scale > 1.03;
+    // the note stays in view, at reading size, whatever the zoom
+    if (now) note.style.transform = `translate(${vv.offsetLeft}px, ${vv.offsetTop}px) scale(${1 / vv.scale})`;
+    else note.style.transform = '';
+    if (now === zoomed) return;
+    zoomed = now;
+    root.classList.toggle('pad-zoomed', zoomed);
+    note.hidden = !zoomed;
+    if (zoomed) releaseAll();
+  };
+  if (vv) {
+    vv.addEventListener('resize', sync);
+    vv.addEventListener('scroll', sync);
+  }
+  window.addEventListener('pageshow', sync);
+
+  const ownTouch = (t) => {
+    const el = t instanceof Element ? t : t && t.parentElement;
+    return !!el && !!el.closest('.tc-zone, .sp-btn, .sp-face-btn, .sp-str, #pad-pause');
+  };
+  const opts = { capture: true, passive: false };
+  document.addEventListener('touchstart', (e) => {
+    if (!zoomed && e.cancelable && ownTouch(e.target)) e.preventDefault();
+  }, opts);
+  document.addEventListener('touchmove', (e) => {
+    if (!zoomed && e.cancelable && e.touches.length > 1) e.preventDefault();
+  }, opts);
+  for (const type of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(type, (e) => { if (!zoomed && e.cancelable) e.preventDefault(); }, opts);
+  }
+  sync();
+}
+
 function makeArrow(deg) {
   const s = document.createElementNS(SVG_NS, 'svg');
   s.setAttribute('class', 'mb-arr');
@@ -633,4 +678,5 @@ touch.onChange((p) => {
 });
 
 setupWakeLock();
+setupZoomGuard(() => { touch.releaseAll(); specials.releaseAll(); });
 window.mbPad = { client, touch, specials };
