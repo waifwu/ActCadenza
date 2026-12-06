@@ -3,8 +3,10 @@
 
 import { load, keysOf, keyLabel, CHANNEL, STORAGE_KEY } from './lib/controls-model.js';
 import { isPhoneLike } from './lib/touch-controls.js';
+import { applyI18n, resolveUiLanguage, t, watchUiLanguage } from './lib/i18n.js';
 
 if (isPhoneLike()) document.documentElement.classList.add('phone');
+applyI18n(document, resolveUiLanguage());
 
 const $ = (id) => document.getElementById(id);
 const embedded = new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window;
@@ -12,6 +14,7 @@ const toGame = (action) => window.parent.postMessage({ type: 'mbac-page', action
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ARROW_DEG = { ArrowUp: -90, ArrowDown: 90, ArrowLeft: 180, ArrowRight: 0 };
+const ARROW_ARIA = { ArrowUp: 'common.arrowUp', ArrowDown: 'common.arrowDown', ArrowLeft: 'common.arrowLeft', ArrowRight: 'common.arrowRight' };
 
 function showButtonKeys() {
   let c;
@@ -20,7 +23,7 @@ function showButtonKeys() {
     const k = document.createElement('kbd');
     if (code && Object.hasOwn(ARROW_DEG, code)) {
       k.title = keyLabel(code);
-      k.setAttribute('aria-label', `${code.replace('Arrow', '')} arrow`);
+      k.setAttribute('aria-label', ARROW_ARIA[code] ? t(ARROW_ARIA[code]) : `${code.replace('Arrow', '')} arrow`);
       const s = document.createElementNS(SVG_NS, 'svg');
       s.setAttribute('class', 'mb-arr');
       s.setAttribute('aria-hidden', 'true');
@@ -47,6 +50,7 @@ function showButtonKeys() {
 }
 
 showButtonKeys();
+watchUiLanguage(() => showButtonKeys());
 window.addEventListener('storage', (e) => { if (e.key === STORAGE_KEY || e.key === null) showButtonKeys(); });
 try { new BroadcastChannel(CHANNEL).addEventListener('message', (e) => { if (e.data && e.data.type === 'config') showButtonKeys(); }); } catch { /* storage event handles it */ }
 
@@ -55,9 +59,11 @@ if (embedded) {
   $('back').hidden = true;
   $('close').hidden = false;
   $('close').addEventListener('click', () => toGame('close'));
-  for (const a of document.querySelectorAll('a[data-to="controls"]')) {
-    a.addEventListener('click', (e) => { e.preventDefault(); toGame('controls'); });
-  }
+  // Delegated listener so live language switches re-rendering data-i18n-html keep links wired.
+  document.addEventListener('click', (e) => {
+    const a = e.target && e.target.closest && e.target.closest('a[data-to="controls"]');
+    if (a) { e.preventDefault(); toGame('controls'); }
+  });
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') { e.preventDefault(); toGame('close'); }
   });

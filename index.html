@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-i18n-title="title.play">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -24,6 +24,7 @@
 <link rel="modulepreload" href="lib/opfs.js">
 <link rel="modulepreload" href="lib/zip.js">
 <link rel="modulepreload" href="lib/settings-store.js">
+<link rel="modulepreload" href="lib/i18n.js">
 <link rel="modulepreload" href="lib/appcfg.js">
 <link rel="modulepreload" href="lib/jspi.js">
 <link rel="modulepreload" href="lib/prefetch.js">
@@ -645,6 +646,48 @@
   .pd-qr svg { width: 100%; height: 100%; display: block; }
   .pd-card-actions { display: flex; gap: 8px; width: 100%; justify-content: center; }
   .pd-foot { margin: 12px 0 0; font: italic .82rem/1.35 var(--mb-serif); color: var(--mb-dim); text-align: center; }
+
+  /* Japanese sidebar & dialog typography */
+  html[lang="ja"] .lbl,
+  html[lang="ja"] .keygrid .alt-tag,
+  html[lang="ja"] .keygrid .role,
+  html[lang="ja"] .basics dt,
+  html[lang="ja"] .keys .note,
+  html[lang="ja"] .info dt,
+  html[lang="ja"] .info dd.idle,
+  html[lang="ja"] #actions > a,
+  html[lang="ja"] #actions > button,
+  html[lang="ja"] .gh-link,
+  html[lang="ja"] .ending-title,
+  html[lang="ja"] #play-again,
+  html[lang="ja"] .ending-note,
+  html[lang="ja"] .loading-step,
+  html[lang="ja"] .mhud-btn,
+  html[lang="ja"] #mobile-tip,
+  html[lang="ja"] #mobile-rotate-hint,
+  html[lang="ja"] .md-title,
+  html[lang="ja"] .md-metric span,
+  html[lang="ja"] .md-actions button,
+  html[lang="ja"] .md-keys,
+  html[lang="ja"] .md-ios-hint,
+  html[lang="ja"] .md-sec h2,
+  html[lang="ja"] .md-row,
+  html[lang="ja"] .md-pad-note,
+  html[lang="ja"] .md-basics summary,
+  html[lang="ja"] .md-basics dt,
+  html[lang="ja"] .pd-head h1,
+  html[lang="ja"] .pd-lede,
+  html[lang="ja"] .pd-warn,
+  html[lang="ja"] .pd-card h2,
+  html[lang="ja"] .pd-btn,
+  html[lang="ja"] .pd-foot { font-style: normal; }
+  html[lang="ja"] .keygrid .role { font-size: .64rem; }
+  html[lang="ja"] .basics dt { font-size: .74rem; }
+  @container (min-width: 195px) {
+    html[lang="ja"] .basics dt { font-size: .8rem; }
+  }
+  html[lang="ja"] #actions > a,
+  html[lang="ja"] #actions > button { font-size: .94rem; }
 </style>
 <script type="module" src="play.js"></script>
 </head>
@@ -656,95 +699,95 @@
 <aside id="side-left" class="side">
   <div class="side-box">
     <div class="logo">
-      <p class="tagline">Through the Looking-Glass, Northern Light transparently</p>
-      <h1 class="wordmark">MELTY BL<span class="boxed">O</span>OD</h1>
-      <p class="subtitle"><span>Act Cadenza</span></p>
+      <p class="tagline" lang="en">Through the Looking-Glass, Northern Light transparently</p>
+      <h1 class="wordmark" lang="en">MELTY BL<span class="boxed">O</span>OD</h1>
+      <p class="subtitle" lang="en"><span>Act Cadenza</span></p>
     </div>
-    <section class="panel keys" aria-label="Player 1 keys">
-      <h2 class="tab">Player 1</h2>
+    <section class="panel keys" aria-label="Player 1 keys" data-i18n-aria="play.p1KeysAria">
+      <h2 class="tab" data-i18n="common.player1">Player 1</h2>
       <div class="keys-body" data-player="1"></div>
       <p class="note"></p>
     </section>
-    <section class="panel basics" aria-label="Basics">
-      <h2 class="tab">Basics</h2>
+    <section class="panel basics" aria-label="Basics" data-i18n-aria="play.basics">
+      <h2 class="tab" data-i18n="play.basics">Basics</h2>
       <dl>
-        <div title="Hold away from the attack; ↙ to guard low"><dt>Guard</dt><dd aria-label="hold back"><span class="mb-tag">hold</span><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg></span></dd></div>
-        <div title="Close to the opponent (or → + Q / A+D)"><dt>Throw</dt><dd aria-label="forward plus C or Q"><span class="mb-m" aria-hidden="true"><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span><span class="mb-conj">/</span><span class="mb-btn q">Q</span></dd></div>
-        <div title="Tap twice, or → + A+B; ← ← to backstep"><dt>Dash</dt><dd aria-label="forward twice"><span class="mb-m tap" aria-hidden="true"><svg class="mb-arr"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span></dd></div>
-        <div title="Quick evade dodge (or ↓ + A+B)"><dt>Evade</dt><dd aria-label="down plus Q"><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn q">Q</span></dd></div>
-        <div title="As the attack arrives"><dt>Shield</dt><dd><span class="mb-btn d">D</span></dd></div>
-        <div title="Right after a successful shield"><dt>Shield counter</dt><dd aria-label="quarter circle forward plus D"><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn d">D</span></dd></div>
-        <div title="A special move done with C: stronger, for 100% gauge"><dt>EX move</dt><dd aria-label="special plus C"><span class="mb-tag">special</span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span></dd></div>
-        <div title="Activate Heat / Blood Heat / Circuit Spark (neutral Q, A+B+C, or B+C)"><dt>Heat</dt><dd aria-label="Q or A plus B plus C"><span class="mb-btn q">Q</span><span class="mb-conj">or</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span></dd></div>
-        <div title="With 300% gauge or in Heat"><dt>Arc Drive</dt><dd aria-label="half circle forward plus C"><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:135deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span></dd></div>
+        <div title="Hold away from the attack; ↙ to guard low" data-i18n-title="play.basicsGuardTitle"><dt data-i18n="play.basicsGuard">Guard</dt><dd aria-label="hold back" data-i18n-aria="play.basicsGuardAria"><span class="mb-tag" data-i18n="play.tagHold">hold</span><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg></span></dd></div>
+        <div title="Close to the opponent (or → + Q / A+D)" data-i18n-title="play.basicsThrowTitle"><dt data-i18n="play.basicsThrow">Throw</dt><dd aria-label="forward plus C or Q" data-i18n-aria="play.basicsThrowAria"><span class="mb-m" aria-hidden="true"><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span><span class="mb-conj">/</span><span class="mb-btn q">Q</span></dd></div>
+        <div title="Tap twice, or → + A+B; ← ← to backstep" data-i18n-title="play.basicsDashTitle"><dt data-i18n="play.basicsDash">Dash</dt><dd aria-label="forward twice" data-i18n-aria="play.basicsDashAria"><span class="mb-m tap" aria-hidden="true"><svg class="mb-arr"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span></dd></div>
+        <div title="Quick evade dodge (or ↓ + A+B)" data-i18n-title="play.basicsEvadeTitle"><dt data-i18n="play.basicsEvade">Evade</dt><dd aria-label="down plus Q" data-i18n-aria="play.basicsEvadeAria"><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn q">Q</span></dd></div>
+        <div title="As the attack arrives" data-i18n-title="play.basicsShieldTitle"><dt data-i18n="play.basicsShield">Shield</dt><dd><span class="mb-btn d">D</span></dd></div>
+        <div title="Right after a successful shield" data-i18n-title="play.basicsShieldCounterTitle"><dt data-i18n="play.basicsShieldCounter">Shield counter</dt><dd aria-label="quarter circle forward plus D" data-i18n-aria="play.basicsShieldCounterAria"><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn d">D</span></dd></div>
+        <div title="A special move done with C: stronger, for 100% gauge" data-i18n-title="play.basicsExMoveTitle"><dt data-i18n="play.basicsExMove">EX move</dt><dd aria-label="special plus C" data-i18n-aria="play.basicsExMoveAria"><span class="mb-tag" data-i18n="play.tagSpecial">special</span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span></dd></div>
+        <div title="Activate Heat / Blood Heat / Circuit Spark (neutral Q, A+B+C, or B+C)" data-i18n-title="play.basicsHeatTitle"><dt data-i18n="play.basicsHeat">Heat</dt><dd aria-label="Q or A plus B plus C" data-i18n-aria="play.basicsHeatAria"><span class="mb-btn q">Q</span><span class="mb-conj">/</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span></dd></div>
+        <div title="With 300% gauge or in Heat" data-i18n-title="play.basicsArcDriveTitle"><dt data-i18n="play.basicsArcDrive">Arc Drive</dt><dd aria-label="half circle forward plus C" data-i18n-aria="play.basicsArcDriveAria"><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:135deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span></dd></div>
       </dl>
     </section>
-    <section class="panel info" id="info" data-state="load" aria-label="Information">
-      <h2 class="tab"><span class="info-dot" aria-hidden="true"></span>Information</h2>
+    <section class="panel info" id="info" data-state="load" aria-label="Information" data-i18n-aria="play.info">
+      <h2 class="tab"><span class="info-dot" aria-hidden="true"></span><span data-i18n="play.info">Information</span></h2>
       <dl id="latency">
-        <div><dt id="status-lbl">Status</dt><dd id="status" class="idle" aria-live="polite">Loading…</dd></div>
-        <div class="lat-row" title="Input: from a key press to the first frame drawn with it (keyboard; the screen shows that frame at its next refresh)."><dt>Input</dt><dd id="lat-input" class="idle">press a key</dd></div>
-        <div class="lat-row" title="Sound: how far the sound plays behind the picture."><dt>Sound</dt><dd id="lat-sound" class="idle">off</dd></div>
+        <div><dt id="status-lbl" data-i18n="play.status">Status</dt><dd id="status" class="idle" aria-live="polite" data-i18n="common.loading">Loading…</dd></div>
+        <div class="lat-row" title="Input: from a key press to the first frame drawn with it (keyboard; the screen shows that frame at its next refresh)." data-i18n-title="play.inputTitle"><dt data-i18n="play.input">Input</dt><dd id="lat-input" class="idle" data-i18n="play.pressAKey">press a key</dd></div>
+        <div class="lat-row" title="Sound: how far the sound plays behind the picture." data-i18n-title="play.soundTitle"><dt data-i18n="play.sound">Sound</dt><dd id="lat-sound" class="idle" data-i18n="common.offLower">off</dd></div>
       </dl>
     </section>
   </div>
 </aside>
 <div id="stage">
-  <div id="mobile-hud" aria-label="Game bar">
+  <div id="mobile-hud" aria-label="Game bar" data-i18n-aria="play.gameBarAria">
     <div class="mhud-left">
-      <span class="mhud-fps" id="mob-fps" data-state="load"><span class="info-dot" aria-hidden="true"></span><span id="mob-status">Loading…</span></span>
-      <button type="button" class="mhud-btn" id="mob-pause" aria-label="Pause game">Pause</button>
+      <span class="mhud-fps" id="mob-fps" data-state="load"><span class="info-dot" aria-hidden="true"></span><span id="mob-status" data-i18n="common.loading">Loading…</span></span>
+      <button type="button" class="mhud-btn" id="mob-pause" aria-label="Pause game" data-i18n="common.pause" data-i18n-aria="play.pauseGameAria">Pause</button>
     </div>
     <div class="mhud-right">
-      <button type="button" class="mhud-btn" id="mob-sound" hidden>Sound</button>
-      <button type="button" class="mhud-btn mhud-menu" id="mob-menu-btn" aria-label="Open menu">Menu</button>
+      <button type="button" class="mhud-btn" id="mob-sound" data-i18n="play.sound" hidden>Sound</button>
+      <button type="button" class="mhud-btn mhud-menu" id="mob-menu-btn" aria-label="Open menu" data-i18n="play.menu" data-i18n-aria="play.openMenuAria">Menu</button>
     </div>
   </div>
   <p id="message" class="banner" hidden></p>
   <div id="screen">
     <canvas id="canvas" width="640" height="480" tabindex="0"></canvas>
     <div id="loading" role="status" aria-live="polite" aria-busy="true">
-      <p class="ending-game"><span>MELTY BLOOD</span> <span class="ending-sub">Act Cadenza</span></p>
+      <p class="ending-game" lang="en"><span>MELTY BLOOD</span> <span class="ending-sub">Act Cadenza</span></p>
       <div class="loading-bar" aria-hidden="true"><span></span></div>
-      <p class="loading-step">Loading…</p>
+      <p class="loading-step" data-i18n="common.loading">Loading…</p>
       <p class="loading-bytes"></p>
     </div>
     <div id="ending" role="status" hidden>
-      <p class="ending-title">Thank you for playing</p>
-      <p class="ending-game"><span>MELTY BLOOD</span> <span class="ending-sub">Act Cadenza</span></p>
-      <button type="button" id="play-again">Play again</button>
-      <p class="ending-note">Your progress, settings, replays and keys are kept in this browser.</p>
+      <p class="ending-title" data-i18n="play.endingTitle">Thank you for playing</p>
+      <p class="ending-game" lang="en"><span>MELTY BLOOD</span> <span class="ending-sub">Act Cadenza</span></p>
+      <button type="button" id="play-again" data-i18n="play.playAgain">Play again</button>
+      <p class="ending-note" data-i18n="play.endingNote">Your progress, settings, replays and keys are kept in this browser.</p>
     </div>
-    <p id="mobile-tip" role="status" hidden><span class="mb-btn a">A</span> confirms <span class="mt-sep" aria-hidden="true">·</span> <span class="mb-btn b">B</span> goes back</p>
+    <p id="mobile-tip" role="status" data-i18n-html="play.mobileTipHtml" hidden><span class="mb-btn a">A</span> confirms <span class="mt-sep" aria-hidden="true">·</span> <span class="mb-btn b">B</span> goes back</p>
   </div>
-  <div id="touch-layer" aria-label="Touch controls"></div>
+  <div id="touch-layer" aria-label="Touch controls" data-i18n-aria="play.touchControlsAria"></div>
   <div id="mobile-rotate-hint" hidden>
-    <span>Rotate sideways for a larger screen</span>
-    <button type="button" id="mob-rotate-dismiss" aria-label="Dismiss rotate hint">✕</button>
+    <span data-i18n="play.rotateHint">Rotate sideways for a larger screen</span>
+    <button type="button" id="mob-rotate-dismiss" aria-label="Dismiss rotate hint" data-i18n-aria="play.dismissRotateAria">✕</button>
   </div>
 </div>
 <aside id="side-right" class="side">
   <div class="side-box">
-    <p class="final">Version B</p>
-    <nav class="panel menu" aria-label="Game page">
-      <h2 class="tab">Menu</h2>
+    <p class="final" lang="en">Version B</p>
+    <nav class="panel menu" aria-label="Game page" data-i18n-aria="play.menuAria">
+      <h2 class="tab" data-i18n="play.menu">Menu</h2>
       <div id="actions">
-        <a href="./guide.html">Guide</a>
-        <a href="./settings.html">Settings</a>
-        <a href="./music.html">Music</a>
-        <button id="phone-pads" type="button">Phone pads (QR)</button>
-        <button id="fullscreen" type="button" hidden>Full screen (Alt+Enter)</button>
+        <a href="./guide.html" data-i18n="play.guide">Guide</a>
+        <a href="./settings.html" data-i18n="play.settings">Settings</a>
+        <a href="./music.html" data-i18n="play.music">Music</a>
+        <button id="phone-pads" type="button" data-i18n="play.phonePads">Phone pads (QR)</button>
+        <button id="fullscreen" type="button" data-i18n="play.fullscreen" hidden>Full screen (Alt+Enter)</button>
         <button id="sound" type="button" hidden></button>
       </div>
     </nav>
-    <section class="panel keys" aria-label="Player 2 keys">
-      <h2 class="tab">Player 2</h2>
+    <section class="panel keys" aria-label="Player 2 keys" data-i18n-aria="play.p2KeysAria">
+      <h2 class="tab" data-i18n="common.player2">Player 2</h2>
       <div class="keys-body" data-player="2"></div>
     </section>
     <div class="side-foot">
-      <a class="gh-link" id="github-link" href="https://github.com/waifwu/ActCadenza" target="_blank" rel="noopener noreferrer" aria-label="View on GitHub">
+      <a class="gh-link" id="github-link" href="https://github.com/waifwu/ActCadenza" target="_blank" rel="noopener noreferrer" aria-label="View on GitHub" data-i18n-aria="play.githubAria">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-        <span>GitHub</span>
+        <span lang="en">GitHub</span>
         <span class="gh-arrow" aria-hidden="true">↗</span>
       </a>
     </div>
@@ -753,122 +796,122 @@
 <dialog id="mobile-drawer" closedby="any" aria-labelledby="md-drawer-title">
   <div class="md-scroll">
     <div class="md-head">
-      <h1 class="md-title" id="md-drawer-title">MELTY BLOOD <span>Act Cadenza Ver.B</span></h1>
-      <button type="button" class="md-close" id="mob-drawer-close" aria-label="Close menu" autofocus>✕</button>
+      <h1 class="md-title" id="md-drawer-title" lang="en">MELTY BLOOD <span>Act Cadenza Ver.B</span></h1>
+      <button type="button" class="md-close" id="mob-drawer-close" aria-label="Close menu" data-i18n-aria="play.closeMenuAria" autofocus>✕</button>
     </div>
     <div class="md-metrics">
-      <div class="md-metric"><span>Frame rate</span><strong id="md-status">Loading…</strong></div>
-      <div class="md-metric"><span>Input</span><strong id="md-lat-input">—</strong></div>
-      <div class="md-metric"><span>Sound</span><strong id="md-lat-sound">off</strong></div>
+      <div class="md-metric"><span data-i18n="play.frameRate">Frame rate</span><strong id="md-status" data-i18n="common.loading">Loading…</strong></div>
+      <div class="md-metric"><span data-i18n="play.input">Input</span><strong id="md-lat-input">—</strong></div>
+      <div class="md-metric"><span data-i18n="play.sound">Sound</span><strong id="md-lat-sound" data-i18n="common.offLower">off</strong></div>
     </div>
     <div class="md-actions">
-      <button type="button" id="md-guide">Guide</button>
-      <button type="button" id="md-settings">Settings</button>
-      <button type="button" id="md-controls">Controls</button>
-      <button type="button" id="md-music">Music</button>
-      <button type="button" id="md-fullscreen" hidden>Full screen</button>
-      <button type="button" id="md-sound" class="span2" hidden>Enable sound</button>
+      <button type="button" id="md-guide" data-i18n="play.guide">Guide</button>
+      <button type="button" id="md-settings" data-i18n="play.settings">Settings</button>
+      <button type="button" id="md-controls" data-i18n="play.controls">Controls</button>
+      <button type="button" id="md-music" data-i18n="play.music">Music</button>
+      <button type="button" id="md-fullscreen" data-i18n="play.fullscreenShort" hidden>Full screen</button>
+      <button type="button" id="md-sound" class="span2" data-i18n="play.mdEnableSound" hidden>Enable sound</button>
     </div>
-    <p class="md-keys">Menus: <span class="mb-btn a">A</span> confirms, <span class="mb-btn b">B</span> goes back. Battle: <span class="mb-btn q">Q</span> is Quick Action (→+Q Throw, ↓+Q Evade, Q Heat). The game waits while this menu is open.</p>
-    <p class="md-ios-hint" id="md-ios-hint" hidden>Tip: tap Share → Add to Home Screen on iPhone for full-screen play.</p>
-    <section class="md-sec" aria-label="Touch control preferences">
-      <h2>Touch Controls</h2>
+    <p class="md-keys" data-i18n-html="play.mdKeysHtml">Menus: <span class="mb-btn a">A</span> confirms, <span class="mb-btn b">B</span> goes back. Battle: <span class="mb-btn q">Q</span> is Quick Action (→+Q Throw, ↓+Q Evade, Q Heat). The game waits while this menu is open.</p>
+    <p class="md-ios-hint" id="md-ios-hint" data-i18n="play.mdIosHint" hidden>Tip: tap Share → Add to Home Screen on iPhone for full-screen play.</p>
+    <section class="md-sec" aria-label="Touch control preferences" data-i18n-aria="play.mdTouchAria">
+      <h2 data-i18n="play.mdTouchTitle">Touch Controls</h2>
       <div class="md-row">
-        <span>Left thumb</span>
-        <div class="md-seg" role="group" aria-label="Left thumb style">
-          <button type="button" data-tc-mode="dpad" aria-pressed="true">D-Pad</button>
-          <button type="button" data-tc-mode="stick" aria-pressed="false">Stick</button>
+        <span data-i18n="play.mdLeftThumb">Left thumb</span>
+        <div class="md-seg" role="group" aria-label="Left thumb style" data-i18n-aria="play.mdLeftThumbAria">
+          <button type="button" data-tc-mode="dpad" aria-pressed="true" data-i18n="play.mdDpad">D-Pad</button>
+          <button type="button" data-tc-mode="stick" aria-pressed="false" data-i18n="play.mdStick">Stick</button>
         </div>
       </div>
       <div class="md-row">
-        <span>Button layout</span>
-        <div class="md-seg" role="group" aria-label="Right button layout">
-          <button type="button" data-tc-layout="arc" aria-pressed="true">Arc</button>
-          <button type="button" data-tc-layout="arcade" aria-pressed="false">Arcade</button>
+        <span data-i18n="play.mdLayout">Button layout</span>
+        <div class="md-seg" role="group" aria-label="Right button layout" data-i18n-aria="play.mdLayoutAria">
+          <button type="button" data-tc-layout="arc" aria-pressed="true" data-i18n="play.mdArc">Arc</button>
+          <button type="button" data-tc-layout="arcade" aria-pressed="false" data-i18n="play.mdArcade">Arcade</button>
         </div>
       </div>
       <div class="md-row">
-        <span>Shortcuts</span>
-        <div class="md-seg" role="group" aria-label="Shortcut buttons">
-          <button type="button" data-tc-macros="all" aria-pressed="true">All</button>
-          <button type="button" data-tc-macros="dash" aria-pressed="false">Dash</button>
-          <button type="button" data-tc-macros="none" aria-pressed="false">5-Btn</button>
+        <span data-i18n="play.mdShortcuts">Shortcuts</span>
+        <div class="md-seg" role="group" aria-label="Shortcut buttons" data-i18n-aria="play.mdShortcutsAria">
+          <button type="button" data-tc-macros="all" aria-pressed="true" data-i18n="play.mdAll">All</button>
+          <button type="button" data-tc-macros="dash" aria-pressed="false" data-i18n="play.mdDash">Dash</button>
+          <button type="button" data-tc-macros="none" aria-pressed="false" data-i18n="play.mdFiveBtn">5-Btn</button>
         </div>
       </div>
       <div class="md-row">
-        <span>On-screen pad</span>
-        <div class="md-seg" role="group" aria-label="On-screen pad visibility">
-          <button type="button" data-tc-vis="auto" aria-pressed="true">Auto</button>
-          <button type="button" data-tc-vis="on" aria-pressed="false">Show</button>
-          <button type="button" data-tc-vis="off" aria-pressed="false">Hide</button>
+        <span data-i18n="play.mdOnScreenPad">On-screen pad</span>
+        <div class="md-seg" role="group" aria-label="On-screen pad visibility" data-i18n-aria="play.mdOnScreenPadAria">
+          <button type="button" data-tc-vis="auto" aria-pressed="true" data-i18n="play.mdAuto">Auto</button>
+          <button type="button" data-tc-vis="on" aria-pressed="false" data-i18n="play.mdShow">Show</button>
+          <button type="button" data-tc-vis="off" aria-pressed="false" data-i18n="play.mdHide">Hide</button>
         </div>
       </div>
-      <p class="md-pad-note" id="md-pad-note" hidden>Controller detected — touch controls hidden in Auto mode.</p>
+      <p class="md-pad-note" id="md-pad-note" data-i18n="play.mdPadDetected" hidden>Controller detected — touch controls hidden in Auto mode.</p>
       <label class="md-row">
-        <span>Button size</span>
+        <span data-i18n="play.mdButtonSize">Button size</span>
         <input type="range" class="md-slider" id="md-tc-scale" min="0.85" max="1.2" step="0.05" value="1">
       </label>
       <label class="md-row">
-        <span>Opacity</span>
+        <span data-i18n="play.mdOpacity">Opacity</span>
         <input type="range" class="md-slider" id="md-tc-opacity" min="0.45" max="1" step="0.05" value="0.9">
       </label>
       <label class="md-row" id="md-tc-haptics-row">
-        <span>Haptic feedback</span>
+        <span data-i18n="play.mdHaptics">Haptic feedback</span>
         <input type="checkbox" id="md-tc-haptics" checked>
       </label>
     </section>
     <details class="md-basics">
-      <summary>Basics — Quick Move Reference</summary>
+      <summary data-i18n="play.mdBasicsSummary">Basics — Quick Move Reference</summary>
       <dl>
-        <div><dt>Guard</dt><dd><span class="mb-tag">hold</span><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg></span></dd></div>
-        <div><dt>Throw</dt><dd><span class="mb-m" aria-hidden="true"><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span><span class="mb-conj">/</span><span class="mb-btn q">Q</span></dd></div>
-        <div><dt>Dash</dt><dd><span class="mb-m tap" aria-hidden="true"><svg class="mb-arr"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-conj">or</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span></span></dd></div>
-        <div><dt>Evade</dt><dd><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn q">Q</span></dd></div>
-        <div><dt>Shield</dt><dd><span class="mb-btn d">D</span></dd></div>
-        <div><dt>Shield counter</dt><dd><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn d">D</span></dd></div>
-        <div><dt>EX move</dt><dd><span class="mb-tag">special</span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span></dd></div>
-        <div><dt>Heat</dt><dd><span class="mb-btn q">Q</span><span class="mb-conj">or</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span></dd></div>
-        <div><dt>Arc Drive</dt><dd><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:135deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span></dd></div>
+        <div><dt data-i18n="play.basicsGuard">Guard</dt><dd><span class="mb-tag" data-i18n="play.tagHold">hold</span><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg></span></dd></div>
+        <div><dt data-i18n="play.basicsThrow">Throw</dt><dd><span class="mb-m" aria-hidden="true"><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span><span class="mb-conj">/</span><span class="mb-btn q">Q</span></dd></div>
+        <div><dt data-i18n="play.basicsDash">Dash</dt><dd><span class="mb-m tap" aria-hidden="true"><svg class="mb-arr"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-conj">/</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span></span></dd></div>
+        <div><dt data-i18n="play.basicsEvade">Evade</dt><dd><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn q">Q</span></dd></div>
+        <div><dt data-i18n="play.basicsShield">Shield</dt><dd><span class="mb-btn d">D</span></dd></div>
+        <div><dt data-i18n="play.basicsShieldCounter">Shield counter</dt><dd><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn d">D</span></dd></div>
+        <div><dt data-i18n="play.basicsExMove">EX move</dt><dd><span class="mb-tag" data-i18n="play.tagSpecial">special</span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span></dd></div>
+        <div><dt data-i18n="play.basicsHeat">Heat</dt><dd><span class="mb-btn q">Q</span><span class="mb-conj">/</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span></dd></div>
+        <div><dt data-i18n="play.basicsArcDrive">Arc Drive</dt><dd><span class="mb-m" aria-hidden="true"><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:135deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus" aria-hidden="true">+</span><span class="mb-btn c">C</span></dd></div>
       </dl>
     </details>
   </div>
 </dialog>
 <dialog id="pad-dialog" closedby="any" aria-labelledby="pad-dialog-title">
   <div class="pd-head">
-    <h1 id="pad-dialog-title">Phone Controllers</h1>
+    <h1 id="pad-dialog-title" data-i18n="play.pdTitle">Phone Controllers</h1>
     <div class="pd-head-r">
       <span class="pd-room" id="pd-room">ROOM</span>
-      <button type="button" class="pd-btn secondary" id="pd-new-room" title="Generate a new room code">New code</button>
-      <button type="button" class="pd-btn" id="pd-close" autofocus>Close</button>
+      <button type="button" class="pd-btn secondary" id="pd-new-room" title="Generate a new room code" data-i18n="play.pdNewCode" data-i18n-title="play.pdNewCodeTitle">New code</button>
+      <button type="button" class="pd-btn" id="pd-close" data-i18n="common.close" autofocus>Close</button>
     </div>
   </div>
-  <p class="pd-lede">Scan with up to two phones on the same Wi-Fi to use them as Player 1 and Player 2 controllers. Inputs stay local over Wi-Fi once connected.</p>
+  <p class="pd-lede" data-i18n="play.pdLede">Scan with up to two phones on the same Wi-Fi to use them as Player 1 and Player 2 controllers. Inputs stay local over Wi-Fi once connected.</p>
   <p class="pd-warn" id="pd-warn" hidden></p>
   <div class="pd-grid">
     <section class="pd-card" data-player="1" data-connected="0">
       <div class="pd-card-head">
-        <h2>Player 1</h2>
-        <span class="pd-status"><span class="pd-dot" aria-hidden="true"></span><span id="pd-status-1">Waiting…</span></span>
+        <h2 data-i18n="common.player1">Player 1</h2>
+        <span class="pd-status"><span class="pd-dot" aria-hidden="true"></span><span id="pd-status-1" data-i18n="play.pdWaiting">Waiting…</span></span>
       </div>
       <div class="pd-qr" id="pd-qr-1"></div>
       <div class="pd-card-actions">
-        <button type="button" class="pd-btn secondary" data-pd-copy="1">Copy link</button>
-        <button type="button" class="pd-btn secondary" data-pd-kick="1" hidden>Disconnect</button>
+        <button type="button" class="pd-btn secondary" data-pd-copy="1" data-i18n="play.pdCopyLink">Copy link</button>
+        <button type="button" class="pd-btn secondary" data-pd-kick="1" data-i18n="play.pdDisconnect" hidden>Disconnect</button>
       </div>
     </section>
     <section class="pd-card" data-player="2" data-connected="0">
       <div class="pd-card-head">
-        <h2>Player 2</h2>
-        <span class="pd-status"><span class="pd-dot" aria-hidden="true"></span><span id="pd-status-2">Waiting…</span></span>
+        <h2 data-i18n="common.player2">Player 2</h2>
+        <span class="pd-status"><span class="pd-dot" aria-hidden="true"></span><span id="pd-status-2" data-i18n="play.pdWaiting">Waiting…</span></span>
       </div>
       <div class="pd-qr" id="pd-qr-2"></div>
       <div class="pd-card-actions">
-        <button type="button" class="pd-btn secondary" data-pd-copy="2">Copy link</button>
-        <button type="button" class="pd-btn secondary" data-pd-kick="2" hidden>Disconnect</button>
+        <button type="button" class="pd-btn secondary" data-pd-copy="2" data-i18n="play.pdCopyLink">Copy link</button>
+        <button type="button" class="pd-btn secondary" data-pd-kick="2" data-i18n="play.pdDisconnect" hidden>Disconnect</button>
       </div>
     </section>
   </div>
-  <p class="pd-foot">Close this window once connected — both phones stay paired while you play.</p>
+  <p class="pd-foot" data-i18n="play.pdFoot">Close this window once connected — both phones stay paired while you play.</p>
 </dialog>
 </body>
 </html>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-i18n-title="title.controls">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -44,6 +44,9 @@
   .note { font-size: .92em; }
   #msg { min-height: 1.5em; margin: 10px 0 0; font-style: italic; }
   label.inline { display: inline-flex; gap: 6px; align-items: center; }
+  html[lang="ja"] body.mb .players h4,
+  html[lang="ja"] td.act,
+  html[lang="ja"] #msg { font-style: normal; }
   @media (max-width: 520px) {
     .players > div { padding: 20px 8px 8px; }
     th, td { padding: 5px 4px; }
@@ -59,42 +62,42 @@
 </svg>
 <header>
   <div class="mb-headrow">
-    <h1>Controls</h1>
-    <span><a id="back" href="./play.html">Play</a> <button id="close" type="button" class="secondary" hidden>Close</button></span>
+    <h1 data-i18n="controls.heading">Controls</h1>
+    <span><a id="back" href="./play.html" data-i18n="common.play">Play</a> <button id="close" type="button" class="secondary" data-i18n="common.close" hidden>Close</button></span>
   </div>
-  <p class="lede desk-only">Keyboard bindings and controller setup for both players. Changes save immediately and reach a running game at the next frame.</p>
-  <p class="lede phone-only">For a controller or keyboard connected to this device. On-screen buttons are configured under <em>Touch Controls</em> in the game's Menu. Changes save immediately.</p>
+  <p class="lede desk-only" data-i18n="controls.ledeDesk">Keyboard bindings and controller setup for both players. Changes save immediately and reach a running game at the next frame.</p>
+  <p class="lede phone-only" data-i18n-html="controls.ledePhoneHtml">For a controller or keyboard connected to this device. On-screen buttons are configured under <em>Touch Controls</em> in the game's Menu. Changes save immediately.</p>
   <div class="tabs" role="tablist">
-    <button type="button" role="tab" id="tab-keys" aria-selected="true" aria-controls="keys">Keyboard</button>
-    <button type="button" role="tab" id="tab-pads" aria-selected="false" aria-controls="pads">Controllers</button>
+    <button type="button" role="tab" id="tab-keys" aria-selected="true" aria-controls="keys" data-i18n="controls.tabKeys">Keyboard</button>
+    <button type="button" role="tab" id="tab-pads" aria-selected="false" aria-controls="pads" data-i18n="controls.tabPads">Controllers</button>
   </div>
   <p id="msg" class="note" aria-live="polite"></p>
 </header>
 <main>
   <section id="keys" role="tabpanel" aria-labelledby="tab-keys">
-    <p class="note"><span class="desk-only">Click a key, then press the new key (<kbd>Esc</kbd> or a second click cancels).</span><span class="phone-only">Tap a key, then press the new key on a connected keyboard (a second tap cancels).</span> Pressing a key already bound elsewhere swaps the two. F5, F11 and F12 stay with the browser. <kbd>Esc</kbd> pauses the game on this page instead of quitting immediately as in the original Windows release.</p>
+    <p class="note" data-i18n-html="controls.keysNoteHtml"><span class="desk-only">Click a key, then press the new key (<kbd>Esc</kbd> or a second click cancels).</span><span class="phone-only">Tap a key, then press the new key on a connected keyboard (a second tap cancels).</span> Pressing a key already bound elsewhere swaps the two. F5, F11 and F12 stay with the browser. <kbd>Esc</kbd> pauses the game on this page instead of quitting immediately as in the original Windows release.</p>
     <div class="players" id="key-players"></div>
     <table><tbody id="key-global"></tbody></table>
     <ul id="problems"></ul>
     <div class="row">
-      <button type="button" class="secondary" id="reset-keys">Reset all keys to defaults</button>
+      <button type="button" class="secondary" id="reset-keys" data-i18n="controls.resetAllKeys">Reset all keys to defaults</button>
     </div>
   </section>
 
   <section id="pads" role="tabpanel" aria-labelledby="tab-pads" hidden>
-    <h2>Connected controllers</h2>
+    <h2 data-i18n="controls.connectedPads">Connected controllers</h2>
     <ul class="pads" id="pad-list"></ul>
-    <p class="note">A browser reveals a controller only after one of its buttons is pressed while this page is open.</p>
+    <p class="note" data-i18n="controls.padRevealNote">A browser reveals a controller only after one of its buttons is pressed while this page is open.</p>
     <div class="players" id="pad-players"></div>
-    <h3>Stick</h3>
+    <h3 data-i18n="controls.stickHeading">Stick</h3>
     <div class="row">
-      <label class="inline"><input type="checkbox" id="stick"> The left stick moves as the d-pad does</label>
-      <label class="inline">Dead zone <input type="range" id="deadzone" min="0.1" max="0.9" step="0.05"> <span id="deadzone-v"></span></label>
+      <label class="inline"><input type="checkbox" id="stick"> <span data-i18n="controls.stickLabel">The left stick moves as the d-pad does</span></label>
+      <label class="inline"><span data-i18n="controls.deadzoneLabel">Dead zone</span> <input type="range" id="deadzone" min="0.1" max="0.9" step="0.05"> <span id="deadzone-v"></span></label>
     </div>
-    <p class="note">Under <em>Buttons</em>, click an entry, then press the controller button that should do it (<span class="desk-only"><kbd>Esc</kbd> or a second click cancels</span><span class="phone-only">a second tap cancels</span>). A button that already had a job swaps with it, and <em>Clear</em> leaves the entry without a button. While a button is held, its number (B1, B2, …) shows under the player. The d-pad, hat switch and left stick all drive movement.</p>
-    <p class="note">The defaults are the game's own layout: buttons 1–8 are A, B, C, D, Q, A+D, A+B and A+B+C, and button 10 is Pause. Act Cadenza's Options screen has no button configuration (the Windows release sets it in its Startup Menu, which this port does not show), so the choices here are applied on the game page, before the game reads the controller; the game's own settings file is not changed.</p>
+    <p class="note" data-i18n-html="controls.buttonsNoteHtml">Under <em>Buttons</em>, click an entry, then press the controller button that should do it (<span class="desk-only"><kbd>Esc</kbd> or a second click cancels</span><span class="phone-only">a second tap cancels</span>). A button that already had a job swaps with it, and <em>Clear</em> leaves the entry without a button. While a button is held, its number (B1, B2, …) shows under the player. The d-pad, hat switch and left stick all drive movement.</p>
+    <p class="note" data-i18n="controls.defaultsNote">The defaults are the game's own layout: buttons 1–8 are A, B, C, D, Q, A+D, A+B and A+B+C, and button 10 is Pause. Act Cadenza's Options screen has no button configuration (the Windows release sets it in its Startup Menu, which this port does not show), so the choices here are applied on the game page, before the game reads the controller; the game's own settings file is not changed.</p>
     <details>
-      <summary>Settings as text for the native build (<code>MBR_CONTROLS</code>)</summary>
+      <summary data-i18n-html="controls.nativeSummaryHtml">Settings as text for the native build (<code>MBR_CONTROLS</code>)</summary>
       <pre id="text"></pre>
     </details>
   </section>

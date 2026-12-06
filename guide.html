@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-i18n-title="title.guide">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -67,6 +67,10 @@
   dl.modes dt { font-style: italic; font-weight: 600; color: #fff; }
   dl.modes dd { margin: 0; }
   @media (max-width: 720px) { dl.modes { grid-template-columns: 1fr; gap: 2px; } dl.modes dd { margin-bottom: 8px; } }
+
+  html[lang="ja"] .toc a,
+  html[lang="ja"] .btncard p.keys,
+  html[lang="ja"] dl.modes dt { font-style: normal; }
 </style>
 <script type="module" src="guide.js"></script>
 </head>
@@ -76,90 +80,90 @@
 </svg>
 <header>
   <div class="mb-headrow">
-    <h1>Guide</h1>
-    <span><a id="back" href="./play.html">Play</a> <button id="close" type="button" class="secondary" hidden>Close</button></span>
+    <h1 data-i18n="guide.heading">Guide</h1>
+    <span><a id="back" href="./play.html" data-i18n="common.play">Play</a> <button id="close" type="button" class="secondary" data-i18n="common.close" hidden>Close</button></span>
   </div>
-  <p class="lede">How to play MELTY BLOOD Act Cadenza Ver.B: the five action buttons, Quick Action, shared mechanics, Magic Circuit &amp; Heat, and game modes. Directions assume your character faces right; swap <svg class="mb-arr" style="--r:180deg" aria-label="left"><use href="#mb-arr"/></svg> and <svg class="mb-arr" aria-label="right"><use href="#mb-arr"/></svg> when facing left.</p>
-  <nav class="toc" aria-label="Sections">
-    <a href="#buttons">Buttons</a><a href="#moving">Moving</a><a href="#defending">Defending</a><a href="#attacking">Attacking</a>
-    <a href="#heat">Circuit &amp; Heat</a><a href="#modes">Game modes</a>
+  <p class="lede" data-i18n-html="guide.ledeHtml">How to play MELTY BLOOD Act Cadenza Ver.B: the five action buttons, Quick Action, shared mechanics, Magic Circuit &amp; Heat, and game modes. Directions assume your character faces right; swap <svg class="mb-arr" style="--r:180deg" role="img" aria-label="left"><use href="#mb-arr"/></svg> and <svg class="mb-arr" role="img" aria-label="right"><use href="#mb-arr"/></svg> when facing left.</p>
+  <nav class="toc" aria-label="Sections" data-i18n-aria="guide.tocAria">
+    <a href="#buttons" data-i18n="guide.tocButtons">Buttons</a><a href="#moving" data-i18n="guide.tocMoving">Moving</a><a href="#defending" data-i18n="guide.tocDefending">Defending</a><a href="#attacking" data-i18n="guide.tocAttacking">Attacking</a>
+    <a href="#heat" data-i18n="guide.tocHeat">Circuit &amp; Heat</a><a href="#modes" data-i18n="guide.tocModes">Game modes</a>
   </nav>
 </header>
 <main>
 
 <section id="buttons" aria-labelledby="buttons-h">
-  <h2 id="buttons-h">Buttons</h2>
-  <p class="lead">Movement (<span class="desk-only">W, A, S, D for Player 1</span><span class="phone-only">the pad on the left</span>) plus four core buttons (A, B, C, D) and Act Cadenza's fifth button, <strong>Quick Action (Q)</strong>, which performs multi-button actions with one press.</p>
+  <h2 id="buttons-h" data-i18n="guide.tocButtons">Buttons</h2>
+  <p class="lead" data-i18n-html="guide.buttonsLeadHtml">Movement (<span class="desk-only">W, A, S, D for Player 1</span><span class="phone-only">the pad on the left</span>) plus four core buttons (A, B, C, D) and Act Cadenza's fifth button, <strong>Quick Action (Q)</strong>, which performs multi-button actions with one press.</p>
   <div class="buttons">
-    <div class="btncard"><span class="mb-btn a big">A</span><h3>Weak attack</h3><p>Fastest hit. Confirms in menus<span class="desk-only"> (along with <kbd>Enter</kbd>)</span>.</p><p class="keys desk-only" data-keys="A"></p></div>
-    <div class="btncard"><span class="mb-btn b big">B</span><h3>Medium attack</h3><p>Balanced attack. Goes back in menus<span class="desk-only"> (along with <kbd>Backspace</kbd>)</span>.</p><p class="keys desk-only" data-keys="B"></p></div>
-    <div class="btncard"><span class="mb-btn c big">C</span><h3>Strong attack</h3><p>Heaviest hit, throws up close, and turns specials into EX moves.</p><p class="keys desk-only" data-keys="C"></p></div>
-    <div class="btncard"><span class="mb-btn d big">D</span><h3>Shield</h3><p>Parry an incoming hit at the right moment to open a counter.</p><p class="keys desk-only" data-keys="D"></p></div>
-    <div class="btncard"><span class="mb-btn q big">Q</span><h3>Quick Action</h3><p>One-button shortcut: Grab (<svg class="mb-arr"><use href="#mb-arr"/></svg>+Q), Evade (<svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg>+Q), and Heat (Q).</p><p class="keys desk-only" data-keys="Q"></p></div>
+    <div class="btncard"><span class="mb-btn a big">A</span><h3 data-i18n="guide.weakH">Weak attack</h3><p data-i18n-html="guide.weakHtml">Fastest hit. Confirms in menus<span class="desk-only"> (along with <kbd>Enter</kbd>)</span>.</p><p class="keys desk-only" data-keys="A"></p></div>
+    <div class="btncard"><span class="mb-btn b big">B</span><h3 data-i18n="guide.medH">Medium attack</h3><p data-i18n-html="guide.medHtml">Balanced attack. Goes back in menus<span class="desk-only"> (along with <kbd>Backspace</kbd>)</span>.</p><p class="keys desk-only" data-keys="B"></p></div>
+    <div class="btncard"><span class="mb-btn c big">C</span><h3 data-i18n="guide.strongH">Strong attack</h3><p data-i18n="guide.strongP">Heaviest hit, throws up close, and turns specials into EX moves.</p><p class="keys desk-only" data-keys="C"></p></div>
+    <div class="btncard"><span class="mb-btn d big">D</span><h3 data-i18n="guide.shieldH">Shield</h3><p data-i18n="guide.shieldP">Parry an incoming hit at the right moment to open a counter.</p><p class="keys desk-only" data-keys="D"></p></div>
+    <div class="btncard"><span class="mb-btn q big">Q</span><h3 data-i18n="guide.quickH">Quick Action</h3><p data-i18n-html="guide.quickHtml">One-button shortcut: Grab (<svg class="mb-arr" aria-hidden="true"><use href="#mb-arr"/></svg>+Q), Evade (<svg class="mb-arr" style="--r:90deg" aria-hidden="true"><use href="#mb-arr"/></svg>+Q), and Heat (Q).</p><p class="keys desk-only" data-keys="Q"></p></div>
   </div>
-  <p class="help desk-only">Act Cadenza also maps a dedicated Throw shortcut key (<strong>A+D</strong>, default <kbd>K</kbd> for P1). Change any key in <a href="./controls.html" data-to="controls">Controls</a>. Press <kbd>Esc</kbd> during a match or Practice Mode to open the in-game pause menu (including each character's built-in Command List).</p>
-  <p class="help phone-only">On screen, all five primary buttons (<strong>A, B, C, D, Q</strong>) sit alongside a full-size <strong>A+B Dash</strong> button in a staggered <em>Arc</em> layout, with an optional <strong>A+B+C Heat</strong> bar above for Circuit Spark while blocking. Switch between <em>Arc</em> and 3×2 <em>Arcade</em> layouts or adjust shortcuts under <em>Touch Controls</em> in the Menu drawer. Connected controllers are assigned to players, and their buttons chosen, in <a href="./controls.html" data-to="controls">Controls</a>.</p>
+  <p class="help desk-only" data-i18n-html="guide.buttonsHelpDeskHtml">Act Cadenza also maps a dedicated Throw shortcut key (<strong>A+D</strong>, default <kbd>K</kbd> for P1). Change any key in <a href="./controls.html" data-to="controls">Controls</a>. Press <kbd>Esc</kbd> during a match or Practice Mode to open the in-game pause menu (including each character's built-in Command List).</p>
+  <p class="help phone-only" data-i18n-html="guide.buttonsHelpPhoneHtml">On screen, all five primary buttons (<strong>A, B, C, D, Q</strong>) sit alongside a full-size <strong>A+B Dash</strong> button in a staggered <em>Arc</em> layout, with an optional <strong>A+B+C Heat</strong> bar above for Circuit Spark while blocking. Switch between <em>Arc</em> and 3×2 <em>Arcade</em> layouts or adjust shortcuts under <em>Touch Controls</em> in the Menu drawer. Connected controllers are assigned to players, and their buttons chosen, in <a href="./controls.html" data-to="controls">Controls</a>.</p>
 </section>
 
 <section id="moving" aria-labelledby="moving-h">
-  <h2 id="moving-h">Moving</h2>
+  <h2 id="moving-h" data-i18n="guide.movingH">Moving</h2>
   <table class="moves"><tbody>
-    <tr><th scope="row">Walk</th><td class="input"><span class="in"><span class="mb-m"><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-conj">or</span><span class="mb-m"><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg></span></span></td><td>Move forward or back.</td></tr>
-    <tr><th scope="row">Jump &amp; Double Jump</th><td class="input"><span class="in"><span class="mb-m tap"><svg class="mb-arr" style="--r:-135deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:-90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:-45deg"><use href="#mb-arr"/></svg></span></span></td><td>Jump from the ground or jump again in mid-air.</td></tr>
-    <tr><th scope="row">High Jump</th><td class="input"><span class="in"><span class="mb-m"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg></span><span class="mb-conj">then</span><span class="mb-m"><svg class="mb-arr" style="--r:-45deg"><use href="#mb-arr"/></svg></span></span></td><td>Tap down briefly right before jumping for extra height and distance.</td></tr>
-    <tr><th scope="row">Dash / Backstep</th><td class="input"><span class="in"><span class="mb-m tap"><svg class="mb-arr"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-conj">or</span><span class="mb-m"><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span></span></span></td><td>Rush forward or hop backward (works on the ground and once in mid-air).</td></tr>
-    <tr><th scope="row">Evade / Dodge</th><td class="input"><span class="in"><span class="mb-m"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-btn q">Q</span><span class="mb-conj">or</span><span class="mb-m"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span></span></span></td><td>Brief invulnerable sidestep dodge to slip past projectiles or pressure.</td></tr>
+    <tr><th scope="row" data-i18n="guide.walk">Walk</th><td class="input"><span class="in"><span class="mb-m"><svg class="mb-arr" aria-hidden="true"><use href="#mb-arr"/></svg></span><span class="mb-conj" data-i18n="common.or">or</span><span class="mb-m"><svg class="mb-arr" style="--r:180deg" aria-hidden="true"><use href="#mb-arr"/></svg></span></span></td><td data-i18n="guide.walkDesc">Move forward or back.</td></tr>
+    <tr><th scope="row" data-i18n="guide.jump">Jump &amp; Double Jump</th><td class="input"><span class="in"><span class="mb-m tap"><svg class="mb-arr" style="--r:-135deg" aria-hidden="true"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:-90deg" aria-hidden="true"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:-45deg" aria-hidden="true"><use href="#mb-arr"/></svg></span></span></td><td data-i18n="guide.jumpDesc">Jump from the ground or jump again in mid-air.</td></tr>
+    <tr><th scope="row" data-i18n="guide.highJump">High Jump</th><td class="input"><span class="in"><span class="mb-m"><svg class="mb-arr" style="--r:90deg" aria-hidden="true"><use href="#mb-arr"/></svg></span><span class="mb-conj" data-i18n="common.then">then</span><span class="mb-m"><svg class="mb-arr" style="--r:-45deg" aria-hidden="true"><use href="#mb-arr"/></svg></span></span></td><td data-i18n="guide.highJumpDesc">Tap down briefly right before jumping for extra height and distance.</td></tr>
+    <tr><th scope="row" data-i18n="guide.dash">Dash / Backstep</th><td class="input"><span class="in"><span class="mb-m tap"><svg class="mb-arr" aria-hidden="true"><use href="#mb-arr"/></svg><svg class="mb-arr" aria-hidden="true"><use href="#mb-arr"/></svg></span><span class="mb-conj" data-i18n="common.or">or</span><span class="mb-m"><svg class="mb-arr" aria-hidden="true"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span></span></span></td><td data-i18n="guide.dashDesc">Rush forward or hop backward (works on the ground and once in mid-air).</td></tr>
+    <tr><th scope="row" data-i18n="guide.evade">Evade / Dodge</th><td class="input"><span class="in"><span class="mb-m"><svg class="mb-arr" style="--r:90deg" aria-hidden="true"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-btn q">Q</span><span class="mb-conj" data-i18n="common.or">or</span><span class="mb-m"><svg class="mb-arr" style="--r:90deg" aria-hidden="true"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span></span></span></td><td data-i18n="guide.evadeDesc">Brief invulnerable sidestep dodge to slip past projectiles or pressure.</td></tr>
   </tbody></table>
 </section>
 
 <section id="defending" aria-labelledby="defending-h">
-  <h2 id="defending-h">Defending</h2>
+  <h2 id="defending-h" data-i18n="guide.defendingH">Defending</h2>
   <table class="moves"><tbody>
-    <tr><th scope="row">Guard</th><td class="input"><span class="in"><span class="mb-tag">hold</span><span class="mb-m"><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg></span><span class="mb-conj">or</span><span class="mb-m"><svg class="mb-arr" style="--r:135deg"><use href="#mb-arr"/></svg></span></span></td><td>Hold back for standing guard, down-back for crouching guard.</td></tr>
-    <tr><th scope="row">Shield</th><td class="input"><span class="in"><span class="mb-btn d">D</span></span></td><td>Press right as an attack lands to deflect it and build Magic Circuit.</td></tr>
-    <tr><th scope="row">Shield Counter</th><td class="input"><span class="in"><span class="mb-tag">after shield</span><span class="mb-m"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-btn d">D</span></span></td><td>Fast counter-attack out of a successful shield (standing, crouching, or airborne).</td></tr>
-    <tr><th scope="row">Shield Bunker</th><td class="input"><span class="in"><span class="mb-m"><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:135deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-btn d">D</span></span></td><td>Armored guard-cancel strike to interrupt opponent pressure.</td></tr>
-    <tr><th scope="row">Air Tech / Recovery</th><td class="input"><span class="in"><span class="mb-tag">knocked up</span><span class="mb-btns"><span class="mb-btn a">A</span><span class="mb-btn b">B</span><span class="mb-btn c">C</span></span></span></td><td>Press any attack button (with a direction) to recover in mid-air.</td></tr>
+    <tr><th scope="row" data-i18n="guide.guard">Guard</th><td class="input"><span class="in"><span class="mb-tag" data-i18n="play.tagHold">hold</span><span class="mb-m"><svg class="mb-arr" style="--r:180deg" aria-hidden="true"><use href="#mb-arr"/></svg></span><span class="mb-conj" data-i18n="common.or">or</span><span class="mb-m"><svg class="mb-arr" style="--r:135deg" aria-hidden="true"><use href="#mb-arr"/></svg></span></span></td><td data-i18n="guide.guardDesc">Hold back for standing guard, down-back for crouching guard.</td></tr>
+    <tr><th scope="row" data-i18n="guide.shieldMove">Shield</th><td class="input"><span class="in"><span class="mb-btn d">D</span></span></td><td data-i18n="guide.shieldDesc">Press right as an attack lands to deflect it and build Magic Circuit.</td></tr>
+    <tr><th scope="row" data-i18n="guide.shieldCounter">Shield Counter</th><td class="input"><span class="in"><span class="mb-tag" data-i18n="guide.tagAfterShield">after shield</span><span class="mb-m"><svg class="mb-arr" style="--r:90deg" aria-hidden="true"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg" aria-hidden="true"><use href="#mb-arr"/></svg><svg class="mb-arr" aria-hidden="true"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-btn d">D</span></span></td><td data-i18n="guide.shieldCounterDesc">Fast counter-attack out of a successful shield (standing, crouching, or airborne).</td></tr>
+    <tr><th scope="row" data-i18n="guide.shieldBunker">Shield Bunker</th><td class="input"><span class="in"><span class="mb-m"><svg class="mb-arr" style="--r:90deg" aria-hidden="true"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:135deg" aria-hidden="true"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:180deg" aria-hidden="true"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-btn d">D</span></span></td><td data-i18n="guide.shieldBunkerDesc">Armored guard-cancel strike to interrupt opponent pressure.</td></tr>
+    <tr><th scope="row" data-i18n="guide.airTech">Air Tech / Recovery</th><td class="input"><span class="in"><span class="mb-tag" data-i18n="guide.tagKnockedUp">knocked up</span><span class="mb-btns"><span class="mb-btn a">A</span><span class="mb-btn b">B</span><span class="mb-btn c">C</span></span></span></td><td data-i18n="guide.airTechDesc">Press any attack button (with a direction) to recover in mid-air.</td></tr>
   </tbody></table>
 </section>
 
 <section id="attacking" aria-labelledby="attacking-h">
-  <h2 id="attacking-h">Attacking</h2>
+  <h2 id="attacking-h" data-i18n="guide.attackingH">Attacking</h2>
   <table class="moves"><tbody>
-    <tr><th scope="row">Throw / Grab</th><td class="input"><span class="in"><span class="mb-tag">close</span><span class="mb-m"><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-btn c">C</span><span class="mb-conj">or</span><span class="mb-btn q">Q</span><span class="mb-conj">/</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn d">D</span></span></span></td><td>Grabs guarding opponents. Also breaks an opponent's throw on reaction.</td></tr>
-    <tr><th scope="row">Blowback Edge</th><td class="input"><span class="in"><span class="mb-tag">hold</span><span class="mb-btns"><span class="mb-btn a">A</span><span class="mb-btn b">B</span><span class="mb-btn c">C</span></span></span></td><td>Hold certain normals to charge for heavier hitstun, wall-bounce, or guard break.</td></tr>
-    <tr><th scope="row">EX Moves</th><td class="input"><span class="in"><span class="mb-tag">special</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span></td><td>Enhanced special move costing 100% Magic Circuit.</td></tr>
-    <tr><th scope="row">Arc Drive</th><td class="input"><span class="in"><span class="mb-m"><svg class="mb-arr" style="--r:180deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:135deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:90deg"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg"><use href="#mb-arr"/></svg><svg class="mb-arr"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span></td><td>Signature super move in MAX / Heat. Upgraded to Another Arc Drive in Blood Heat.</td></tr>
-    <tr><th scope="row">Last Arc</th><td class="input"><span class="in"><span class="mb-tag">Blood Heat</span><span class="mb-plus">+</span><span class="mb-btn d">D</span><span class="mb-conj">EX Shield</span></span></td><td>Land an EX Shield during Blood Heat to unleash your character's ultimate finisher.</td></tr>
+    <tr><th scope="row" data-i18n="guide.throw">Throw / Grab</th><td class="input"><span class="in"><span class="mb-tag" data-i18n="guide.tagClose">close</span><span class="mb-m"><svg class="mb-arr" aria-hidden="true"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-btn c">C</span><span class="mb-conj" data-i18n="common.or">or</span><span class="mb-btn q">Q</span><span class="mb-conj">/</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn d">D</span></span></span></td><td data-i18n="guide.throwDesc">Grabs guarding opponents. Also breaks an opponent's throw on reaction.</td></tr>
+    <tr><th scope="row" data-i18n="guide.blowback">Blowback Edge</th><td class="input"><span class="in"><span class="mb-tag" data-i18n="play.tagHold">hold</span><span class="mb-btns"><span class="mb-btn a">A</span><span class="mb-btn b">B</span><span class="mb-btn c">C</span></span></span></td><td data-i18n="guide.blowbackDesc">Hold certain normals to charge for heavier hitstun, wall-bounce, or guard break.</td></tr>
+    <tr><th scope="row" data-i18n="guide.exMoves">EX Moves</th><td class="input"><span class="in"><span class="mb-tag" data-i18n="play.tagSpecial">special</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span></td><td data-i18n="guide.exMovesDesc">Enhanced special move costing 100% Magic Circuit.</td></tr>
+    <tr><th scope="row" data-i18n="guide.arcDrive">Arc Drive</th><td class="input"><span class="in"><span class="mb-m"><svg class="mb-arr" style="--r:180deg" aria-hidden="true"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:135deg" aria-hidden="true"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:90deg" aria-hidden="true"><use href="#mb-arr"/></svg><svg class="mb-arr" style="--r:45deg" aria-hidden="true"><use href="#mb-arr"/></svg><svg class="mb-arr" aria-hidden="true"><use href="#mb-arr"/></svg></span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span></td><td data-i18n="guide.arcDriveDesc">Signature super move in MAX / Heat. Upgraded to Another Arc Drive in Blood Heat.</td></tr>
+    <tr><th scope="row" data-i18n="guide.lastArc">Last Arc</th><td class="input"><span class="in"><span class="mb-tag" data-i18n="guide.tagBloodHeat">Blood Heat</span><span class="mb-plus">+</span><span class="mb-btn d">D</span><span class="mb-conj" data-i18n="guide.conjExShield">EX Shield</span></span></td><td data-i18n="guide.lastArcDesc">Land an EX Shield during Blood Heat to unleash your character's ultimate finisher.</td></tr>
   </tbody></table>
-  <p class="help">To view every character's full special and super move list, open <strong>Practice Mode</strong> (or pause during Arcade) and select <em>Command List</em>.</p>
+  <p class="help" data-i18n-html="guide.commandListHelpHtml">To view every character's full special and super move list, open <strong>Practice Mode</strong> (or pause during Arcade) and select <em>Command List</em>.</p>
 </section>
 
 <section id="heat" aria-labelledby="heat-h">
-  <h2 id="heat-h">Magic Circuit &amp; Heat</h2>
-  <p class="lead">Your <strong>Magic Circuit</strong> builds up to 300% (MAX) as you land hits and shield attacks. Spend it on EX Moves, Heat activations, Circuit Sparks, and Arc Drives.</p>
+  <h2 id="heat-h" data-i18n="guide.heatH">Magic Circuit &amp; Heat</h2>
+  <p class="lead" data-i18n-html="guide.heatLeadHtml">Your <strong>Magic Circuit</strong> builds up to 300% (MAX) as you land hits and shield attacks. Spend it on EX Moves, Heat activations, Circuit Sparks, and Arc Drives.</p>
   <div class="states">
     <div class="state blue">
-      <h3>Heat <span class="mb-conj">(100%+ gauge)</span></h3>
-      <span class="in"><span class="mb-btn q">Q</span><span class="mb-conj">or</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span><span class="mb-tag">with 100%+</span></span>
-      <p>Recovers red health, increases damage, unlocks Arc Drive, and knocks back nearby foes on activation (B+C and A+C also activate Heat).</p>
+      <h3><span data-i18n="guide.heatCardH">Heat</span> <span class="mb-conj" data-i18n="guide.heatGauge">(100%+ gauge)</span></h3>
+      <span class="in"><span class="mb-btn q">Q</span><span class="mb-conj" data-i18n="common.or">or</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span><span class="mb-tag" data-i18n="guide.tagWith100">with 100%+</span></span>
+      <p data-i18n="guide.heatCardP">Recovers red health, increases damage, unlocks Arc Drive, and knocks back nearby foes on activation (B+C and A+C also activate Heat).</p>
     </div>
     <div class="state gold">
-      <h3>Blood Heat <span class="mb-conj">(at MAX / 300%)</span></h3>
-      <span class="in"><span class="mb-btn q">Q</span><span class="mb-conj">or</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span><span class="mb-tag">in MAX</span></span>
-      <p>Activate while in MAX mode for faster health recovery, Another Arc Drive, and Last Arc access. Press <strong>A+B+C</strong> (or B+C) while blocking to trigger a defensive <strong>Circuit Spark</strong> burst.</p>
+      <h3><span data-i18n="guide.bloodHeatCardH">Blood Heat</span> <span class="mb-conj" data-i18n="guide.bloodHeatGauge">(at MAX / 300%)</span></h3>
+      <span class="in"><span class="mb-btn q">Q</span><span class="mb-conj" data-i18n="common.or">or</span><span class="mb-combo"><span class="mb-btn a">A</span><span class="mb-plus">+</span><span class="mb-btn b">B</span><span class="mb-plus">+</span><span class="mb-btn c">C</span></span><span class="mb-tag" data-i18n="guide.tagInMax">in MAX</span></span>
+      <p data-i18n-html="guide.bloodHeatCardHtml">Activate while in MAX mode for faster health recovery, Another Arc Drive, and Last Arc access. Press <strong>A+B+C</strong> (or B+C) while blocking to trigger a defensive <strong>Circuit Spark</strong> burst.</p>
     </div>
   </div>
 </section>
 
 <section id="modes" aria-labelledby="modes-h">
-  <h2 id="modes-h">Game modes</h2>
+  <h2 id="modes-h" data-i18n="guide.modesH">Game modes</h2>
   <dl class="modes">
-    <dt>Arcade</dt><dd>Single-player arcade story ladders with Act Cadenza's full roster and bosses.</dd>
-    <dt>Versus</dt><dd>1P vs 2P, 1P vs CPU, CPU vs CPU, Tag Battle, Team Battle, and Replay viewer (replays save right into this browser's storage).</dd>
-    <dt>Survival</dt><dd>Endurance run with persistent high-score rankings saved in <code>_Ranking.dat</code>.</dd>
-    <dt>Practice</dt><dd>Training mode with hitboxes, dummy recording, gauge controls, and full in-game Command Lists (press <span class="desk-only"><kbd>Esc</kbd></span><span class="phone-only">Pause</span>).</dd>
-    <dt>Options</dt><dd>Difficulty, Damage Level, Win Count, Time Speed, VS Handicap, Stage Bg Type, BGM and SE volume, Heat Effect, and the Arcade and Survival rankings. It has no key or button configuration: keys and controllers are set on the <a href="./controls.html" data-to="controls">Controls</a> page.</dd>
+    <dt data-i18n="guide.modeArcade">Arcade</dt><dd data-i18n="guide.modeArcadeDesc">Single-player arcade story ladders with Act Cadenza's full roster and bosses.</dd>
+    <dt data-i18n="guide.modeVersus">Versus</dt><dd data-i18n="guide.modeVersusDesc">1P vs 2P, 1P vs CPU, CPU vs CPU, Tag Battle, Team Battle, and Replay viewer (replays save right into this browser's storage).</dd>
+    <dt data-i18n="guide.modeSurvival">Survival</dt><dd data-i18n-html="guide.modeSurvivalDescHtml">Endurance run with persistent high-score rankings saved in <code>_Ranking.dat</code>.</dd>
+    <dt data-i18n="guide.modePractice">Practice</dt><dd data-i18n-html="guide.modePracticeDescHtml">Training mode with hitboxes, dummy recording, gauge controls, and full in-game Command Lists (press <span class="desk-only"><kbd>Esc</kbd></span><span class="phone-only">Pause</span>).</dd>
+    <dt data-i18n="guide.modeOptions">Options</dt><dd data-i18n-html="guide.modeOptionsDescHtml">Difficulty, Damage Level, Win Count, Time Speed, VS Handicap, Stage Bg Type, BGM and SE volume, Heat Effect, and the Arcade and Survival rankings. It has no key or button configuration: keys and controllers are set on the <a href="./controls.html" data-to="controls">Controls</a> page.</dd>
   </dl>
 </section>
 

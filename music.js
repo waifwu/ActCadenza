@@ -4,19 +4,31 @@
 
 import { decodePkTable, pkEntryCount, pkMaxCount, pkTableBytes, PK_HEADER_SIZE } from './lib/pkfile.js';
 import { OffsetMap, pieceList } from './lib/ptrim.js';
+import { applyI18n, resolveUiLanguage, t, watchUiLanguage } from './lib/i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const embedded = new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window;
 const toGame = (action) => window.parent.postMessage({ type: 'mbac-page', action }, location.origin);
 
+applyI18n(document, resolveUiLanguage());
+
 const ARCHIVE_PATH = 'MBAC/10.p';
 const GROUPS = [
-  { id: 'battle', title: 'Battle & Stage Themes', help: 'Main stage and character battle tracks.', album: 'MELTY BLOOD Act Cadenza Ver.B' },
-  { id: 'system', title: 'Menus, Story & System', help: 'Title, character select, arcade scenes and ending themes.', album: 'MELTY BLOOD Act Cadenza Ver.B' },
+  { id: 'battle', titleKey: 'music.groupBattleTitle', helpKey: 'music.groupBattleHelp', album: 'MELTY BLOOD Act Cadenza Ver.B' },
+  { id: 'system', titleKey: 'music.groupSystemTitle', helpKey: 'music.groupSystemHelp', album: 'MELTY BLOOD Act Cadenza Ver.B' },
 ];
 const STORE = 'mbac-music';
-const REPEATS = { all: 'Repeat: all', one: 'Repeat: this', off: 'Repeat: off' };
+const REPEAT_KEYS = {
+  all: { label: 'music.repeatAll', title: 'music.repeatAllTitle' },
+  one: { label: 'music.repeatOne', title: 'music.repeatOneTitle' },
+  off: { label: 'music.repeatOff', title: 'music.repeatOffTitle' },
+};
 const manifestUrl = new URL('./data/bundle-manifest.json', import.meta.url);
+const trackLabel = (tr) => t('music.trackLabel', { no: tr.noStr });
+const groupTitle = (id) => {
+  const g = GROUPS.find((x) => x.id === id);
+  return g ? t(g.titleKey) : '';
+};
 
 // ------------------------------------------------------------ reading the archive
 async function fetchPart(part, s, e, wholeFetch) {
@@ -87,7 +99,7 @@ async function loadTracks() {
     if (!ar.stored(e.offset, e.offset + e.size)) continue;
     out.push({
       no,
-      label: `Track ${m[1]}`,
+      noStr: m[1],
       group: no < 70 ? 'battle' : 'system',
       ar,
       offset: e.offset,
@@ -95,14 +107,14 @@ async function loadTracks() {
       seconds: null,
     });
   }
-  const order = (t) => GROUPS.findIndex((g) => g.id === t.group);
+  const order = (tr) => GROUPS.findIndex((g) => g.id === tr.group);
   return out.sort((x, y) => order(x) - order(y) || x.no - y.no);
 }
 
 /** Exact Ogg Vorbis duration from Vorbis ID header sample rate + final OggS page granule position. */
-async function oggSeconds(t) {
-  if (t.size < 64) return null;
-  const head = await t.ar.read(t.offset, t.offset + 64);
+async function oggSeconds(tr) {
+  if (tr.size < 64) return null;
+  const head = await tr.ar.read(tr.offset, tr.offset + 64);
   // Look for "\x01vorbis" identification header; sample rate is uint32 LE at +12
   let rate = 0;
   for (let i = 0; i + 16 <= head.length; i++) {
@@ -114,8 +126,8 @@ async function oggSeconds(t) {
     }
   }
   if (!rate) return null;
-  const tailLen = Math.min(8192, t.size);
-  const tail = await t.ar.read(t.offset + t.size - tailLen, t.offset + t.size);
+  const tailLen = Math.min(8192, tr.size);
+  const tail = await tr.ar.read(tr.offset + tr.size - tailLen, tr.offset + tr.size);
   // Scan backwards for last "OggS" page capture pattern; granule_position is int64 LE at +6
   for (let i = tail.length - 14; i >= 0; i--) {
     if (tail[i] === 0x4f && tail[i + 1] === 0x67 && tail[i + 2] === 0x67 && tail[i + 3] === 0x53) {
@@ -132,8 +144,8 @@ async function oggSeconds(t) {
 
 const clock = (s) => {
   if (!Number.isFinite(s) || s < 0) return '0:00';
-  const t = Math.floor(s);
-  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  const sec = Math.floor(s);
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 };
 
 // ------------------------------------------------------------ the page
@@ -147,9 +159,9 @@ let dragging = false;
 let prefetched = -1;
 
 function save() {
-  const t = tracks[cur];
+  const tr = tracks[cur];
   try {
-    localStorage.setItem(STORE, JSON.stringify({ volume: audio.volume, repeat, no: t ? t.no : null, group: t ? t.group : null }));
+    localStorage.setItem(STORE, JSON.stringify({ volume: audio.volume, repeat, no: tr ? tr.no : null, group: tr ? tr.group : null }));
   } catch { /* not kept */ }
 }
 function restore() {
@@ -157,8 +169,8 @@ function restore() {
   try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch { s = null; }
   if (!s) return;
   if (Number.isFinite(s.volume)) audio.volume = Math.min(1, Math.max(0, s.volume));
-  if (Object.hasOwn(REPEATS, s.repeat)) repeat = s.repeat;
-  const i = tracks.findIndex((t) => t.no === s.no && t.group === s.group);
+  if (Object.hasOwn(REPEAT_KEYS, s.repeat)) repeat = s.repeat;
+  const i = tracks.findIndex((tr) => tr.no === s.no && tr.group === s.group);
   if (i >= 0) cur = i;
 }
 
@@ -171,18 +183,19 @@ function render() {
   const box = $('groups');
   box.replaceChildren();
   for (const g of GROUPS) {
-    const list = tracks.map((t, i) => [t, i]).filter(([t]) => t.group === g.id);
+    const list = tracks.map((tr, i) => [tr, i]).filter(([tr]) => tr.group === g.id);
     if (!list.length) continue;
+    const title = t(g.titleKey);
     const sec = document.createElement('section');
     const h2 = document.createElement('h2');
-    h2.textContent = g.title;
+    h2.textContent = title;
     const help = document.createElement('p');
     help.className = 'help';
-    help.textContent = `${g.help} ${list.length} tracks.`;
+    help.textContent = t('music.trackCount', { help: t(g.helpKey), n: list.length });
     const ol = document.createElement('ol');
     ol.className = 'tracks';
-    ol.setAttribute('aria-label', `${g.title} tracks`);
-    for (const [t, i] of list) {
+    ol.setAttribute('aria-label', t('music.tracksAria', { title }));
+    for (const [tr, i] of list) {
       const li = document.createElement('li');
       const b = document.createElement('button');
       b.type = 'button';
@@ -194,55 +207,56 @@ function render() {
       eq.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
       const name = document.createElement('span');
       name.className = 'name';
-      name.textContent = t.label;
+      name.textContent = trackLabel(tr);
       const len = document.createElement('span');
       len.className = 'len';
-      t.lenEl = len;
+      tr.lenEl = len;
+      showLength(tr);
       b.append(eq, name, len);
       b.addEventListener('click', () => {
         if (i === cur && loaded === i) toggle();
         else choose(i);
       });
-      t.button = b;
+      tr.button = b;
       li.append(b);
       ol.append(li);
     }
     sec.append(h2, help, ol);
     box.append(sec);
   }
-  if (!box.children.length) message('No music was found in 10.p.');
+  if (!box.children.length) message(t('music.noMusic'));
 }
 
-function showLength(t) {
-  if (t.lenEl) t.lenEl.textContent = t.seconds ? clock(t.seconds) : '';
+function showLength(tr) {
+  if (tr.lenEl) tr.lenEl.textContent = tr.seconds ? clock(tr.seconds) : '';
 }
 
 async function readLengths() {
-  const probe = tracks.filter((t) => !t.seconds && !t.ar.wholeFetch);
+  const probe = tracks.filter((tr) => !tr.seconds && !tr.ar.wholeFetch);
   let next = 0;
   const worker = async () => {
     while (next < probe.length) {
-      const t = probe[next++];
-      if (t.seconds) continue;
-      try { t.seconds = await oggSeconds(t); } catch { t.seconds = null; }
-      showLength(t);
+      const tr = probe[next++];
+      if (tr.seconds) continue;
+      try { tr.seconds = await oggSeconds(tr); } catch { tr.seconds = null; }
+      showLength(tr);
     }
   };
   await Promise.all(Array.from({ length: 6 }, worker));
 }
 
 function showCurrent() {
-  for (const t of tracks) if (t.button) t.button.removeAttribute('aria-current');
-  const t = tracks[cur];
-  if (!t) return;
-  if (t.button) t.button.setAttribute('aria-current', 'true');
-  $('now-title').textContent = t.label;
-  $('now-from').textContent = GROUPS.find((g) => g.id === t.group).title;
+  for (const tr of tracks) if (tr.button) tr.button.removeAttribute('aria-current');
+  const tr = tracks[cur];
+  if (!tr) return;
+  if (tr.button) tr.button.setAttribute('aria-current', 'true');
+  $('now-title').textContent = trackLabel(tr);
+  $('now-from').textContent = groupTitle(tr.group);
   if ('mediaSession' in navigator && 'MediaMetadata' in window) {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: t.label,
+      title: trackLabel(tr),
       artist: 'MELTY BLOOD Act Cadenza Ver.B',
-      album: GROUPS.find((g) => g.id === t.group).album,
+      album: GROUPS.find((g) => g.id === tr.group).album,
       artwork: [{ src: new URL('./icon-512.png', import.meta.url).href, sizes: '512x512', type: 'image/png' }],
     });
   }
@@ -254,8 +268,8 @@ function urlFor(i) {
   if (p) {
     urls.delete(i);
   } else {
-    const t = tracks[i];
-    p = t.ar.read(t.offset, t.offset + t.size).then((bytes) => URL.createObjectURL(new Blob([bytes], { type: 'audio/ogg' })));
+    const tr = tracks[i];
+    p = tr.ar.read(tr.offset, tr.offset + tr.size).then((bytes) => URL.createObjectURL(new Blob([bytes], { type: 'audio/ogg' })));
     p.catch(() => { if (urls.get(i) === p) urls.delete(i); });
   }
   urls.set(i, p);
@@ -272,12 +286,12 @@ async function choose(i, { play = true } = {}) {
   if (!tracks.length) return;
   cur = ((i % tracks.length) + tracks.length) % tracks.length;
   const seq = ++loadSeq;
-  const t = tracks[cur];
+  const tr = tracks[cur];
   showCurrent();
   save();
   message('');
   audio.pause();
-  $('now-from').textContent = 'Loading…';
+  $('now-from').textContent = t('common.loading');
   try {
     const url = await urlFor(cur);
     if (seq !== loadSeq) return;
@@ -296,7 +310,7 @@ async function choose(i, { play = true } = {}) {
   } catch (e) {
     if (seq !== loadSeq) return;
     showCurrent();
-    message(`${t.label} could not be played: ${e && e.message || e}`);
+    message(t('music.playFailed', { track: trackLabel(tr), error: (e && e.message) || e }));
   }
 }
 
@@ -304,7 +318,7 @@ function toggle() {
   if (!tracks.length) return;
   if (cur < 0) { choose(0); return; }
   if (loaded !== cur) { choose(cur); return; }
-  if (audio.paused) audio.play().catch((e) => message(`Could not play: ${e.message}`));
+  if (audio.paused) audio.play().catch((e) => message(t('music.couldNotPlay', { error: e.message })));
   else audio.pause();
 }
 
@@ -314,14 +328,15 @@ function step(d) {
   choose(cur < 0 ? 0 : cur + d);
 }
 
+function paintRepeat() {
+  const cfg = REPEAT_KEYS[repeat] || REPEAT_KEYS.all;
+  $('repeat').textContent = t(cfg.label);
+  $('repeat').title = t(cfg.title);
+}
+
 function setRepeat(r) {
   repeat = r;
-  $('repeat').textContent = REPEATS[r];
-  $('repeat').title = {
-    all: 'Plays every track in turn, then starts again',
-    one: 'Loops the current track',
-    off: 'Stops after the last track',
-  }[r];
+  paintRepeat();
   audio.loop = r === 'one';
   save();
 }
@@ -342,8 +357,8 @@ $('seek').addEventListener('change', () => { dragging = false; });
 const syncPlaying = () => {
   const on = !audio.paused;
   document.body.classList.toggle('playing', on);
-  $('toggle').setAttribute('aria-label', on ? 'Pause' : 'Play');
-  $('toggle').title = on ? 'Pause (Space)' : 'Play (Space)';
+  $('toggle').setAttribute('aria-label', on ? t('music.pause') : t('music.play'));
+  $('toggle').title = on ? t('music.pauseTitle') : t('music.playTitle');
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
 };
 audio.addEventListener('play', syncPlaying);
@@ -354,8 +369,8 @@ audio.addEventListener('durationchange', () => {
   $('seek').disabled = !ok;
   $('seek').max = ok ? String(d) : '0';
   $('dur').textContent = clock(ok ? d : 0);
-  const t = tracks[loaded];
-  if (ok && t) { t.seconds = d; showLength(t); }
+  const tr = tracks[loaded];
+  if (ok && tr) { tr.seconds = d; showLength(tr); }
 });
 audio.addEventListener('timeupdate', () => {
   if (!dragging) {
@@ -375,7 +390,7 @@ audio.addEventListener('ended', () => {
 });
 audio.addEventListener('error', () => {
   if (loaded >= 0 && audio.error) {
-    message(`${tracks[loaded].label} could not be played (media error ${audio.error.code}).`);
+    message(t('music.mediaError', { track: trackLabel(tracks[loaded]), code: audio.error.code }));
   }
 });
 
@@ -415,19 +430,34 @@ if (embedded) {
   $('close').addEventListener('click', () => { audio.pause(); toGame('close'); });
 }
 
-// Safari does not natively decode Ogg Vorbis in <audio>; note this politely up front.
-if (typeof audio.canPlayType === 'function' && !audio.canPlayType('audio/ogg; codecs="vorbis"')) {
-  const compat = $('compat');
-  compat.textContent = 'This browser does not play Ogg Vorbis natively in the standalone music player (Chrome, Edge and Firefox do). In-game background music works in all browsers via the game’s own decoder.';
-  compat.hidden = false;
-}
+const syncCompat = () => {
+  if (typeof audio.canPlayType === 'function' && !audio.canPlayType('audio/ogg; codecs="vorbis"')) {
+    const compat = $('compat');
+    compat.textContent = t('music.safariCompat');
+    compat.hidden = false;
+  }
+};
+syncCompat();
+
+watchUiLanguage(() => {
+  syncCompat();
+  paintRepeat();
+  syncPlaying();
+  if (tracks.length) {
+    render();
+    if (cur >= 0) {
+      showCurrent();
+      if (loaded !== cur) $('now-from').textContent = t('music.pressPlay', { group: groupTitle(tracks[cur].group) });
+    }
+  }
+});
 
 (async () => {
   try {
     tracks = await loadTracks();
   } catch (e) {
     $('groups').replaceChildren();
-    message(`The music could not be read: ${e && e.message || e}`);
+    message(t('music.readFailed', { error: (e && e.message) || e }));
     return;
   }
   restore();
@@ -436,7 +466,7 @@ if (typeof audio.canPlayType === 'function' && !audio.canPlayType('audio/ogg; co
   render();
   if (cur >= 0) {
     showCurrent();
-    $('now-from').textContent = `${GROUPS.find((g) => g.id === tracks[cur].group).title} · press Play`;
+    $('now-from').textContent = t('music.pressPlay', { group: groupTitle(tracks[cur].group) });
   }
   readLengths();
 })();

@@ -6,8 +6,8 @@
 
 :root {
   color-scheme: dark;
-  --mb-serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif;
-  --mb-sans: Futura, "Century Gothic", "Avenir Next", "Segoe UI", sans-serif;
+  --mb-serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  --mb-sans: Futura, "Century Gothic", "Avenir Next", "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
   --mb-mono: "MS Gothic", "Osaka-Mono", Menlo, Consolas, monospace;
   --mb-ink: #f0f5fc; --mb-dim: #b4c3dc; --mb-glow: #3b82ff; --mb-edge: rgb(228 238 252 / .88);
   --mb-panel: rgb(4 9 20 / .72);
@@ -211,4 +211,24 @@ html:has(body.mb.has-bar) { scroll-padding-bottom: calc(80px + env(safe-area-ins
 @media (max-width: 520px) {
   body.mb header, body.mb main { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
   body.mb section { padding: 24px 12px 14px; }
+}
+
+/* Japanese UI typography: upright Mincho/Gothic avoids harsh synthetic obliquing on kanji/kana */
+html[lang="ja"] body.mb { line-height: 1.6; }
+html[lang="ja"] body.mb h1,
+html[lang="ja"] body.mb h2,
+html[lang="ja"] body.mb h3,
+html[lang="ja"] body.mb h4,
+html[lang="ja"] body.mb .lede,
+html[lang="ja"] body.mb legend,
+html[lang="ja"] body.mb th,
+html[lang="ja"] body.mb button,
+html[lang="ja"] body.mb .filebtn,
+html[lang="ja"] body.mb .kv dt,
+html[lang="ja"] body.mb details > summary,
+html[lang="ja"] body.mb .popup-bar .grow,
+html[lang="ja"] .panel > .tab,
+html[lang="ja"] .mb-tag,
+html[lang="ja"] .mb-conj {
+  font-style: normal;
 }

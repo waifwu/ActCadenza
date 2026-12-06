@@ -9,8 +9,12 @@ import { isPhoneLike } from './lib/touch-controls.js';
 import { PORT_START_APP_CFG, parseAppCfg, buildAppCfg, portStartAppCfg } from './lib/appcfg.js';
 import {
   HOST_DEFAULTS, defaultHostSettings, loadHostSettings, saveHostSettings, normalizeHostSettings, gameIsRunning, addressLanguage,
+  addressWithoutLanguage,
   settingsZipFiles, parseSettingsZip, ZIP_SETTINGS_NAME,
 } from './lib/settings-store.js';
+import {
+  applyI18n, broadcastUiLanguage, getUiLanguage, resolveUiLanguage, t, watchUiLanguage,
+} from './lib/i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const GUEST_DIR = 'C:\\Games\\MBACPC_EN';
@@ -22,6 +26,20 @@ const RANKING = `${GUEST_DIR}\\_Ranking.dat`;
 if (isPhoneLike()) document.documentElement.classList.add('phone');
 const embedded = new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window;
 const toGame = (action) => window.parent.postMessage({ type: 'mbac-page', action }, location.origin);
+
+// Apply initial language before async storage reads so Japanese browsers never flash English.
+applyI18n(document, resolveUiLanguage());
+
+function syncEmbeddedButtons() {
+  if (!embedded) return;
+  const close = $('close');
+  if (close) close.textContent = t('common.close');
+  const save = $('save');
+  if (save) {
+    save.textContent = t('settings.saveRestartBtn');
+    save.title = t('settings.saveRestartTitle');
+  }
+}
 
 function setupEmbedded() {
   document.body.classList.add('embedded', 'has-bar');
@@ -36,26 +54,30 @@ function setupEmbedded() {
   close.type = 'button';
   close.id = 'close';
   close.className = 'secondary';
-  close.textContent = 'Close';
   close.addEventListener('click', () => toGame('close'));
   const save = $('save');
-  save.textContent = 'Save and restart';
-  save.title = 'Save, then restart the game with these settings';
   save.setAttribute('form', 'form');
   bar.append(state, $('revert'), close, save);
   document.body.append(bar);
-  $('controls-link').addEventListener('click', (e) => { e.preventDefault(); toGame('controls'); });
+  syncEmbeddedButtons();
+  // Delegated listener so live language switches re-rendering data-i18n-html keep the link wired.
+  document.addEventListener('click', (e) => {
+    const link = e.target && e.target.closest && e.target.closest('#controls-link');
+    if (link) { e.preventDefault(); toGame('controls'); }
+  });
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && !document.querySelector('dialog[open]')) { e.preventDefault(); toGame('close'); }
   });
 }
 
 function restartGame(text) {
-  setMessage(`${text} Restarting the game…`, 'ok');
+  setMessage(t('settings.restarting', { text }), 'ok');
   toGame('restart');
 }
 
 let loaded = null;
+let lastFiles = null;
+let lastAppMeta = null;
 
 function setMessage(text, kind = '') {
   const m = $('message');
@@ -90,6 +112,46 @@ async function listReplayFiles(fs) {
   };
   await walk(`${GUEST_DIR}\\Replay`, 'Replay');
   return out;
+}
+
+// ------------------------------------------------------------ dynamic text (re-rendered on language switch)
+function areaText(area) {
+  if (area === 'user') return t('settings.areaUser');
+  if (area === 'game') return t('settings.areaGame');
+  return area || '';
+}
+
+function renderFileInfo() {
+  if (lastAppMeta) {
+    if (lastAppMeta.kind === 'found') {
+      $('src-app').textContent = t('settings.appNoteFound', { area: areaText(lastAppMeta.area) });
+    } else if (lastAppMeta.kind === 'damaged') {
+      $('src-app').textContent = t('settings.appNoteDamaged', { message: lastAppMeta.message });
+    } else {
+      $('src-app').textContent = t('settings.appNoteMissing');
+    }
+  }
+  if (!lastFiles) return;
+  const r = lastFiles;
+  const dl = $('save-summary');
+  dl.textContent = '';
+  const addRow = (k, v) => {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = v;
+    dl.append(dt, dd);
+  };
+  addRow('app.cfg', r.app ? t('settings.bytesArea', { n: r.app.data.length, area: areaText(r.app.area) }) : t('settings.notWritten'));
+  addRow('cfg.cfg', r.cfg ? t('settings.bytesArea', { n: r.cfg.data.length, area: areaText(r.cfg.area) }) : t('settings.createdByGame'));
+  addRow('_Ranking.dat', r.ranking ? t('settings.bytesRanking', { n: r.ranking.data.length }) : t('settings.noneYet'));
+  const repCount = Object.keys(r.replays).length;
+  addRow('Replay/', repCount === 0 ? t('settings.empty') : repCount === 1 ? t('settings.replaysOne') : t('settings.replaysMany', { n: repCount }));
+}
+
+function applyPageLanguage(lang) {
+  applyI18n(document, lang);
+  syncEmbeddedButtons();
+  renderFileInfo();
+  updateDirty();
 }
 
 // ------------------------------------------------------------ form <-> state
@@ -135,6 +197,7 @@ function writeForm(s) {
     $('mouse').checked = !!h.mouse;
     $('lowLatency').checked = !!h.lowLatency;
     $('language').value = h.language;
+    if (loaded && h.language && h.language !== getUiLanguage()) applyPageLanguage(h.language);
   }
   updateDirty();
 }
@@ -146,13 +209,11 @@ function updateDirty() {
   const dirty = !sameState(readForm(), loaded.state);
   $('save').disabled = !dirty;
   $('revert').disabled = !dirty;
-  if ($('bar-state')) $('bar-state').textContent = dirty ? 'Unsaved changes' : 'No changes';
+  if ($('bar-state')) $('bar-state').textContent = dirty ? t('settings.unsaved') : t('settings.noChanges');
   $('volume-out').textContent = `${$('volume').value} %`;
 }
 
 // ------------------------------------------------------------ loading
-const AREA_TEXT = { user: 'saved in this browser', game: 'from the game bundle' };
-
 async function load() {
   const r = await withUserFs(async (fs) => ({
     app: await readFile(fs, APP),
@@ -161,32 +222,20 @@ async function load() {
     replays: await listReplayFiles(fs),
   }));
   const host = loadHostSettings();
-  // Over a game started with ?lang= in its address, the form starts from the language that game
-  // runs in: "Save and restart" restarts without the ?lang= (lib/controls-host.js), and saving
-  // something else must not change the language on the way.
-  if (embedded && addressLanguage(location.search)) host.language = addressLanguage(location.search);
-  let app = null, appNote;
+  // With ?lang= in the address the form starts from that language, which is the one the page is
+  // shown in: the select and the page never disagree. Over a game started with ?lang=, that is
+  // the language the game runs in: "Save and restart" restarts without the ?lang=
+  // (lib/controls-host.js), and saving something else must not change the language on the way.
+  if (addressLanguage(location.search)) host.language = addressLanguage(location.search);
+  let app = null;
   if (r.app) {
-    try { app = parseAppCfg(r.app.data); appNote = `app.cfg ${AREA_TEXT[r.app.area] || ''}.`; }
-    catch (e) { appNote = `app.cfg is damaged (${e.message}); defaults shown.`; }
+    try { app = parseAppCfg(r.app.data); lastAppMeta = { kind: 'found', area: r.app.area }; }
+    catch (e) { lastAppMeta = { kind: 'damaged', message: e.message }; }
   } else {
-    appNote = 'No app.cfg yet: these are the port defaults (windowed, 32-bit colour and textures, 60 fps). Saving writes app.cfg.';
+    lastAppMeta = { kind: 'missing' };
   }
+  lastFiles = r;
   const shown = app || { ...PORT_START_APP_CFG };
-  $('src-app').textContent = appNote;
-
-  const dl = $('save-summary');
-  dl.textContent = '';
-  const addRow = (k, v) => {
-    const dt = document.createElement('dt'); dt.textContent = k;
-    const dd = document.createElement('dd'); dd.textContent = v;
-    dl.append(dt, dd);
-  };
-  addRow('app.cfg', r.app ? `${r.app.data.length} bytes (${AREA_TEXT[r.app.area] || r.app.area})` : 'not written yet');
-  addRow('cfg.cfg', r.cfg ? `${r.cfg.data.length} bytes (${AREA_TEXT[r.cfg.area] || r.cfg.area})` : 'created by the game on first save');
-  addRow('_Ranking.dat', r.ranking ? `${r.ranking.data.length} bytes (survival rankings)` : 'none yet');
-  const repCount = Object.keys(r.replays).length;
-  addRow('Replay/', repCount ? `${repCount} replay file${repCount === 1 ? '' : 's'}` : 'empty');
 
   const screenMode = host.screenMode === 'fullscreen' ? 'fullscreen' : shown.screenMode;
   const frameRate = host.gameSpeed !== HOST_DEFAULTS.gameSpeed ? host.gameSpeed : shown.frameRate;
@@ -199,16 +248,30 @@ async function load() {
   };
   loaded = { appParsed: app, state };
   writeForm(state);
+  applyPageLanguage(state.host.language);
   loaded.state = readForm();
   updateDirty();
   return loaded.state;
 }
 
 // ------------------------------------------------------------ saving
-const NO_STORAGE = 'this window gives the page no storage (a private window, or a page not opened from https or localhost), so the game\u2019s files cannot be kept';
+const NO_STORAGE_CODE = 'MBAC_NO_STORAGE';
+
+// Once this page has saved a language, that one is the one to show: a ?lang= goes from the
+// address (as it goes from the game's on "Save and restart"), or the form would start from it
+// again on the reload that follows and show it in place of what was just saved or reset.
+function dropAddressLanguage() {
+  const href = addressWithoutLanguage(location.href);
+  if (!href) return;
+  try { history.replaceState(history.state, '', href); } catch { /* the address stays */ }
+}
 
 function needStorage(fs) {
-  if (!fs.persistent) throw new Error(NO_STORAGE);
+  if (!fs.persistent) {
+    const err = new Error(t('settings.noStorage'));
+    err.code = NO_STORAGE_CODE;
+    throw err;
+  }
 }
 
 async function writeAppCfg(fs, appBytes) {
@@ -226,29 +289,36 @@ async function warnIfRunning() {
 
 async function save() {
   const s = readForm();
-  if (!$('gameSpeed').checkValidity()) throw new Error('Game speed must be a whole number from 30 to 180.');
+  if (!$('gameSpeed').checkValidity()) throw new Error(t('settings.speedInvalid'));
   const bytes = buildAppCfg(s, loaded && loaded.appParsed);
   try {
     await withUserFs((fs) => writeAppCfg(fs, bytes));
   } catch (e) {
-    if (e.message !== NO_STORAGE) throw e;
+    if (e.code !== NO_STORAGE_CODE) throw e;
     saveHostSettings(s.host);
-    throw new Error(`${NO_STORAGE}. Browser display/sound settings were saved locally`);
+    broadcastUiLanguage(s.host.language);
+    throw new Error(t('settings.noStorageLocalSaved', { reason: t('settings.noStorage') }));
   }
   saveHostSettings(s.host);
-  if (embedded) { restartGame('Saved.'); return; }
+  broadcastUiLanguage(s.host.language);
+  if (embedded) { restartGame(t('settings.saved')); return; }
+  dropAddressLanguage();
   await load();
   const running = await warnIfRunning();
-  setMessage(`Saved. Act Cadenza uses these settings on its next start.${running ? ' Close the running game tab first, or it may overwrite its files.' : ''}`, running ? 'error' : 'ok');
+  setMessage(`${t('settings.savedStandalone')}${running ? t('settings.savedRunningWarn') : ''}`, running ? 'error' : 'ok');
 }
 
 async function reset() {
   const bytes = portStartAppCfg();
   await withUserFs((fs) => writeAppCfg(fs, bytes));
-  saveHostSettings(defaultHostSettings()); // this device's defaults: a phone's differ from a desktop's
-  if (embedded) { restartGame('Defaults restored.'); return; }
+  const def = defaultHostSettings();
+  saveHostSettings(def); // this device's defaults: a phone's differ from a desktop's
+  broadcastUiLanguage(def.language);
+  applyPageLanguage(def.language);
+  if (embedded) { restartGame(t('settings.defaultsRestored')); return; }
+  dropAddressLanguage();
   await load();
-  setMessage('Defaults restored and saved. cfg.cfg, _Ranking.dat and saved replays were kept.', 'ok');
+  setMessage(t('settings.defaultsRestoredStandalone'), 'ok');
 }
 
 async function currentFiles() {
@@ -288,7 +358,11 @@ async function importZip(bytes) {
       await fs.flush();
     });
   }
-  if (z.host) saveHostSettings(z.host);
+  if (z.host) {
+    saveHostSettings(z.host);
+    broadcastUiLanguage(z.host.language);
+    if (!embedded) dropAddressLanguage();
+  }
   await load();
   return [...names, ...(z.host ? [ZIP_SETTINGS_NAME] : [])];
 }
@@ -311,19 +385,25 @@ async function init() {
   if (embedded) setupEmbedded();
   const form = $('form');
   form.addEventListener('input', updateDirty);
-  form.addEventListener('change', updateDirty);
+  form.addEventListener('change', (ev) => {
+    if (ev.target && ev.target.id === 'language') {
+      applyPageLanguage(ev.target.value);
+    } else {
+      updateDirty();
+    }
+  });
   form.addEventListener('invalid', (ev) => {
-    const label = ev.target.id === 'gameSpeed' ? 'Game speed must be a whole number from 30 to 180' : ev.target.validationMessage;
-    setMessage(`Could not save: ${label}.`, 'error');
+    const label = ev.target.id === 'gameSpeed' ? t('settings.speedInvalid') : ev.target.validationMessage;
+    setMessage(t('settings.couldNotSave', { reason: label }), 'error');
   }, true);
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
-    save().catch((e) => setMessage(`Could not save: ${describeStorageError(e)}`, 'error'));
+    save().catch((e) => setMessage(t('settings.couldNotSave', { reason: describeStorageError(e) }), 'error'));
   });
   $('revert').addEventListener('click', () => { writeForm(loaded.state); setMessage(''); });
   $('reset').addEventListener('click', async () => {
-    if (!(await confirmDialog('Reset app.cfg and browser settings to their defaults? cfg.cfg, _Ranking.dat and saved replays are kept.', 'Reset'))) return;
-    reset().catch((e) => setMessage(`Could not reset: ${describeStorageError(e)}`, 'error'));
+    if (!(await confirmDialog(t('settings.confirmResetText'), t('settings.confirmResetOk')))) return;
+    reset().catch((e) => setMessage(t('settings.couldNotReset', { reason: describeStorageError(e) }), 'error'));
   });
   $('export').addEventListener('click', async () => {
     try {
@@ -333,7 +413,7 @@ async function init() {
       a.download = `meltyblood-mbac-saves-${new Date().toISOString().slice(0, 10)}.zip`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    } catch (e) { setMessage(`Could not export: ${describeStorageError(e)}`, 'error'); }
+    } catch (e) { setMessage(t('settings.couldNotExport', { reason: describeStorageError(e) }), 'error'); }
   });
   $('import').addEventListener('change', async (ev) => {
     const f = ev.target.files[0];
@@ -341,11 +421,23 @@ async function init() {
     if (!f) return;
     try {
       const done = await importZip(new Uint8Array(await f.arrayBuffer()));
-      if (embedded) restartGame(`Imported ${done.join(', ')} from ${f.name}.`);
-      else setMessage(`Imported ${done.join(', ')} from ${f.name}.`, 'ok');
-    } catch (e) { setMessage(`Could not import ${f.name}: ${e.message}`, 'error'); }
+      const msg = t('settings.imported', { items: done.join(', '), name: f.name });
+      if (embedded) restartGame(msg);
+      else setMessage(msg, 'ok');
+    } catch (e) { setMessage(t('settings.couldNotImport', { name: f.name, reason: e.message }), 'error'); }
   });
   window.addEventListener('focus', () => warnIfRunning().catch(() => {}));
+  // The saved language changed in another tab, and lib/i18n.js has already put the page's fixed
+  // text into it. The form follows, unless its own language choice is an unsaved change: then
+  // the page goes back to that choice. Other unsaved changes stay as they are either way, and
+  // what counts as saved is the new language, so a later Save does not write the old one back.
+  watchUiLanguage((lang) => {
+    const select = $('language');
+    const ownChoice = !!loaded && select.value !== loaded.state.host.language;
+    if (loaded) loaded.state.host.language = lang;
+    if (!ownChoice) select.value = lang;
+    applyPageLanguage(select.value);
+  });
   await load();
   await warnIfRunning();
   document.documentElement.dataset.ready = '1';

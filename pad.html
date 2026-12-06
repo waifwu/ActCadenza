@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-i18n-title="title.pad">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -16,6 +16,10 @@
 <link rel="modulepreload" href="lib/touch-controls.js">
 <link rel="modulepreload" href="lib/controls-model.js">
 <link rel="modulepreload" href="lib/remote-pad.js">
+<link rel="modulepreload" href="lib/i18n.js">
+<link rel="modulepreload" href="lib/settings-store.js">
+<link rel="modulepreload" href="lib/zip.js">
+<link rel="modulepreload" href="lib/appcfg.js">
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
@@ -399,7 +403,7 @@
   dialog:modal { overscroll-behavior: contain; }
   dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: rgb(4 10 24 / .72); }
   #pad-settings {
-    width: min(360px, 92dvw); max-height: 88dvh; padding: 14px 16px;
+    width: min(360px, 92dvw); max-height: 88dvh; overflow: auto; padding: 14px 16px;
     color: var(--mb-ink); background: linear-gradient(180deg, #0d1c3d, #050a18);
     border: 2px solid var(--mb-edge); border-radius: 10px; box-shadow: 0 18px 48px rgb(0 0 0 / .85);
   }
@@ -417,6 +421,11 @@
     .pad-btn:active, .sp-face-btn:active, .sp-btn.active, .tc-macro.active, .tc-dir.active { transform: none; }
     .tc-btn.active { transform: translate(var(--tx, 0px), var(--ty, 0px)); }
   }
+  html[lang="ja"] .sp-name,
+  html[lang="ja"] .pad-rotate-note,
+  html[lang="ja"] #pad-banner,
+  html[lang="ja"] .ps-head h1,
+  html[lang="ja"] .ps-row { font-style: normal; }
 </style>
 <script type="module" src="pad.js"></script>
 </head>
@@ -428,82 +437,89 @@
 <header class="pad-hud">
   <div class="pad-hud-bar">
     <div class="pad-hud-l">
-      <button type="button" class="pad-slot" id="pad-slot" title="Tap to switch Player 1 / Player 2">P1</button>
+      <button type="button" class="pad-slot" id="pad-slot" title="Tap to switch Player 1 / Player 2" data-i18n-title="pad.slotTitle">P1</button>
       <span class="pad-pill" id="pad-pill" data-state="connecting">
         <span class="pad-dot" aria-hidden="true"></span>
         <span id="pad-status">
-          <span class="pad-status-full">Connecting…</span>
-          <span class="pad-status-compact">Connecting…</span>
+          <span class="pad-status-full" data-i18n="pad.connecting">Connecting…</span>
+          <span class="pad-status-compact" data-i18n="pad.connecting">Connecting…</span>
         </span>
       </span>
     </div>
     <div class="pad-hud-r">
-      <button type="button" class="pad-btn" id="pad-pause">Pause</button>
-      <button type="button" class="pad-btn" id="pad-fs" hidden>Full</button>
-      <button type="button" class="pad-btn" id="pad-opts-btn" aria-label="Controller options">⚙</button>
+      <button type="button" class="pad-btn" id="pad-pause" data-i18n="common.pause">Pause</button>
+      <button type="button" class="pad-btn" id="pad-fs" data-i18n="pad.full" hidden>Full</button>
+      <button type="button" class="pad-btn" id="pad-opts-btn" aria-label="Controller options" data-i18n-aria="pad.optionsAria">⚙</button>
     </div>
   </div>
 </header>
 
 <div id="pad-banner" role="alert" hidden>
   <span id="pad-banner-text"></span>
-  <button type="button" class="pad-btn" id="pad-retry">Retry</button>
+  <button type="button" class="pad-btn" id="pad-retry" data-i18n="pad.retry">Retry</button>
 </div>
 
-<div id="pad-zoom-note" role="status" hidden><span>Zoomed in. Pinch with two fingers to zoom back out.</span></div>
+<div id="pad-zoom-note" role="status" hidden><span data-i18n="pad.zoomNote">Zoomed in. Pinch with two fingers to zoom back out.</span></div>
 
-<div id="touch-layer" aria-label="Phone controller"></div>
+<div id="touch-layer" aria-label="Phone controller" data-i18n-aria="pad.phoneControllerAria"></div>
 
-<div class="pad-rotate-note">Rotate sideways for fullscreen arcade layout</div>
+<div class="pad-rotate-note" data-i18n="pad.rotateNote">Rotate sideways for fullscreen arcade layout</div>
 
 <dialog id="pad-settings" closedby="any" aria-labelledby="ps-title">
   <div class="ps-head">
-    <h1 id="ps-title">Controller Options</h1>
-    <button type="button" class="pad-btn" id="ps-close" autofocus>Close</button>
+    <h1 id="ps-title" data-i18n="pad.optsTitle">Controller Options</h1>
+    <button type="button" class="pad-btn" id="ps-close" data-i18n="common.close" autofocus>Close</button>
   </div>
   <div class="ps-body">
     <div class="ps-row">
-      <span>Player slot</span>
-      <div class="ps-seg" role="group" aria-label="Player slot">
-        <button type="button" data-pad-player="1" aria-pressed="true">Player 1</button>
-        <button type="button" data-pad-player="2" aria-pressed="false">Player 2</button>
+      <span data-i18n="pad.language">Language</span>
+      <div class="ps-seg" role="group" aria-label="Controller language" data-i18n-aria="pad.languageAria">
+        <button type="button" data-pad-lang="en" lang="en" aria-pressed="true">English</button>
+        <button type="button" data-pad-lang="ja" lang="ja" aria-pressed="false">日本語</button>
       </div>
     </div>
     <div class="ps-row">
-      <span>Special deck</span>
-      <div class="ps-seg" role="group" aria-label="Special attack buttons">
-        <button type="button" data-pad-specials="on" aria-pressed="true">On</button>
-        <button type="button" data-pad-specials="off" aria-pressed="false">Off</button>
+      <span data-i18n="pad.playerSlot">Player slot</span>
+      <div class="ps-seg" role="group" aria-label="Player slot" data-i18n-aria="pad.playerSlot">
+        <button type="button" data-pad-player="1" aria-pressed="true" data-i18n="common.player1">Player 1</button>
+        <button type="button" data-pad-player="2" aria-pressed="false" data-i18n="common.player2">Player 2</button>
       </div>
     </div>
     <div class="ps-row">
-      <span>Left thumb</span>
-      <div class="ps-seg" role="group" aria-label="Left thumb style">
-        <button type="button" data-tc-mode="dpad" aria-pressed="true">D-Pad</button>
-        <button type="button" data-tc-mode="stick" aria-pressed="false">Stick</button>
+      <span data-i18n="pad.specialDeck">Special deck</span>
+      <div class="ps-seg" role="group" aria-label="Special attack buttons" data-i18n-aria="pad.specialDeckAria">
+        <button type="button" data-pad-specials="on" aria-pressed="true" data-i18n="common.on">On</button>
+        <button type="button" data-pad-specials="off" aria-pressed="false" data-i18n="common.off">Off</button>
       </div>
     </div>
     <div class="ps-row">
-      <span>Button layout</span>
-      <div class="ps-seg" role="group" aria-label="Button layout">
-        <button type="button" data-tc-layout="arc" aria-pressed="true">Arc</button>
-        <button type="button" data-tc-layout="arcade" aria-pressed="false">Arcade</button>
+      <span data-i18n="play.mdLeftThumb">Left thumb</span>
+      <div class="ps-seg" role="group" aria-label="Left thumb style" data-i18n-aria="play.mdLeftThumbAria">
+        <button type="button" data-tc-mode="dpad" aria-pressed="true" data-i18n="play.mdDpad">D-Pad</button>
+        <button type="button" data-tc-mode="stick" aria-pressed="false" data-i18n="play.mdStick">Stick</button>
       </div>
     </div>
     <div class="ps-row">
-      <span>Shortcuts</span>
-      <div class="ps-seg" role="group" aria-label="Shortcut buttons">
-        <button type="button" data-tc-macros="all" aria-pressed="true">All</button>
-        <button type="button" data-tc-macros="dash" aria-pressed="false">Dash</button>
-        <button type="button" data-tc-macros="none" aria-pressed="false">5-Btn</button>
+      <span data-i18n="play.mdLayout">Button layout</span>
+      <div class="ps-seg" role="group" aria-label="Button layout" data-i18n-aria="play.mdLayout">
+        <button type="button" data-tc-layout="arc" aria-pressed="true" data-i18n="play.mdArc">Arc</button>
+        <button type="button" data-tc-layout="arcade" aria-pressed="false" data-i18n="play.mdArcade">Arcade</button>
+      </div>
+    </div>
+    <div class="ps-row">
+      <span data-i18n="play.mdShortcuts">Shortcuts</span>
+      <div class="ps-seg" role="group" aria-label="Shortcut buttons" data-i18n-aria="play.mdShortcutsAria">
+        <button type="button" data-tc-macros="all" aria-pressed="true" data-i18n="play.mdAll">All</button>
+        <button type="button" data-tc-macros="dash" aria-pressed="false" data-i18n="play.mdDash">Dash</button>
+        <button type="button" data-tc-macros="none" aria-pressed="false" data-i18n="play.mdFiveBtn">5-Btn</button>
       </div>
     </div>
     <label class="ps-row">
-      <span>Button size</span>
+      <span data-i18n="play.mdButtonSize">Button size</span>
       <input type="range" id="ps-scale" min="0.85" max="1.2" step="0.05" value="1">
     </label>
     <label class="ps-row" id="ps-haptics-row">
-      <span>Haptic feedback</span>
+      <span data-i18n="play.mdHaptics">Haptic feedback</span>
       <input type="checkbox" id="ps-haptics" checked>
     </label>
   </div>

@@ -4,9 +4,12 @@
 
 import { attachTouchControls } from './lib/touch-controls.js';
 import { createPadClient, cleanRoomCode, PAD_BIT } from './lib/remote-pad.js';
+import { saveLanguage } from './lib/settings-store.js';
+import { applyI18n, getUiLanguage, resolveUiLanguage, t } from './lib/i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const SVG_NS = 'http://www.w3.org/2000/svg';
+applyI18n(document, resolveUiLanguage());
 
 function parseHash() {
   const raw = (location.hash.replace(/^#/, '') || location.search.replace(/^\?/, ''));
@@ -120,7 +123,7 @@ let specials = null;
 const syncFsBtn = () => {
   if (!canFs) return;
   fsBtn.hidden = false;
-  fsBtn.textContent = isFs() ? 'Exit' : 'Full';
+  fsBtn.textContent = isFs() ? t('pad.exit') : t('pad.full');
 };
 
 async function enterFullscreen(auto = false) {
@@ -238,8 +241,28 @@ if (canFs) {
 // page is over in a few seconds, so the hint only comes when the wait is longer than that.
 const WAIT_HINT_MS = 6000;
 let waitHint = 0;
+let lastState = null;
 
-const renderState = ({ player, state, rttMs, error }) => {
+const ERROR_CODE_KEYS = {
+  no_direct: 'pad.errNoDirect',
+  no_rtc: 'pad.errNoRtc',
+  old_code: 'pad.errOldCode',
+  lost: 'pad.errLost',
+  missing_code: 'pad.errMissingCode',
+  no_server: 'pad.errNoServer',
+};
+
+const padErrorText = ({ state, player, error, errorCode }) => {
+  if (errorCode && ERROR_CODE_KEYS[errorCode]) return t(ERROR_CODE_KEYS[errorCode]);
+  if (state === 'kicked') return t('pad.errKicked');
+  if (state === 'replaced') return t('pad.errReplaced', { p: player });
+  if (state === 'nodirect') return t('pad.errNoDirect');
+  return error || t('pad.errGeneric');
+};
+
+const renderState = (st) => {
+  lastState = st;
+  const { player, state, rttMs } = st;
   document.body.dataset.player = String(player);
   slotBtn.textContent = `P${player}`;
   for (const b of document.querySelectorAll('[data-pad-player]')) {
@@ -248,26 +271,26 @@ const renderState = ({ player, state, rttMs, error }) => {
   pill.dataset.state = state;
   const ms = Number.isFinite(rttMs) ? ` · ${rttMs} ms` : '';
   const fullLabels = {
-    connecting: 'Connecting…',
+    connecting: t('pad.connecting'),
     p2p: `Wi-Fi P2P${ms}`,
     lan: `Wi-Fi LAN${ms}`,
-    waiting: 'Waiting for the game…',
-    disconnected: 'Reconnecting…',
-    nodirect: 'No direct link',
-    kicked: 'Disconnected',
-    replaced: `P${player} taken`,
-    error: 'Offline',
+    waiting: t('pad.waitingFull'),
+    disconnected: t('pad.reconnecting'),
+    nodirect: t('pad.noDirectFull'),
+    kicked: t('pad.disconnected'),
+    replaced: t('pad.taken', { p: player }),
+    error: t('pad.offline'),
   };
   const compactLabels = {
-    connecting: 'Connecting…',
+    connecting: t('pad.connecting'),
     p2p: `P2P${ms}`,
     lan: `LAN${ms}`,
-    waiting: 'Waiting…',
-    disconnected: 'Reconnecting…',
-    nodirect: 'No P2P',
-    kicked: 'Offline',
-    replaced: `P${player} taken`,
-    error: 'Offline',
+    waiting: t('pad.waitingCompact'),
+    disconnected: t('pad.reconnecting'),
+    nodirect: t('pad.noDirectCompact'),
+    kicked: t('pad.offline'),
+    replaced: t('pad.taken', { p: player }),
+    error: t('pad.offline'),
   };
   statusFull.textContent = fullLabels[state] || state;
   statusCompact.textContent = compactLabels[state] || fullLabels[state] || state;
@@ -285,17 +308,15 @@ const renderState = ({ player, state, rttMs, error }) => {
 
   if (state !== 'waiting') { clearTimeout(waitHint); waitHint = 0; }
   if (state === 'error' || state === 'kicked' || state === 'replaced' || state === 'nodirect') {
-    bannerText.textContent = error || (state === 'kicked' ? 'Disconnected by the host computer.'
-      : state === 'replaced' ? `Another phone is Player ${player} now. Retry takes it back, or switch player at the top.`
-        : state === 'nodirect' ? "Couldn't connect directly. Check that both devices are on the same Wi-Fi."
-          : 'Could not connect.');
+    bannerText.textContent = padErrorText(st);
     banner.hidden = false;
   } else if (state === 'waiting') {
-    if (!waitHint && banner.hidden) {
+    if (!banner.hidden) bannerText.textContent = t('pad.errWaitingRoom');
+    else if (!waitHint) {
       waitHint = setTimeout(() => {
         waitHint = 0;
         if (pill.dataset.state !== 'waiting') return;
-        bannerText.textContent = 'The game page is not in this room. Open or reload the game on the computer; if it shows a new code, scan it again.';
+        bannerText.textContent = t('pad.errWaitingRoom');
         banner.hidden = false;
       }, WAIT_HINT_MS);
     }
@@ -345,7 +366,8 @@ function mountSpecialDeck() {
   const deck = document.createElement('section');
   deck.id = 'pad-specials';
   deck.className = 'pad-specials';
-  deck.setAttribute('aria-label', 'Special attacks and shortcuts');
+  deck.dataset.i18nAria = 'pad.specialsAria';
+  deck.setAttribute('aria-label', t('pad.specialsAria'));
 
   let facingRight = init.player !== 2; // P1 starts facing right, P2 starts facing left
   let strength = 'B'; // 'A' | 'B' | 'C' (EX); B works at 0% Magic Circuit
@@ -449,12 +471,14 @@ function mountSpecialDeck() {
   faceBtn.type = 'button';
   faceBtn.className = 'sp-face-btn';
   faceBtn.id = 'sp-facing';
-  faceBtn.setAttribute('aria-label', 'Flip character facing direction for special moves');
+  faceBtn.dataset.i18nAria = 'pad.facingAria';
+  faceBtn.setAttribute('aria-label', t('pad.facingAria'));
 
   const strGroup = document.createElement('div');
   strGroup.className = 'sp-str';
   strGroup.setAttribute('role', 'group');
-  strGroup.setAttribute('aria-label', 'Special attack strength');
+  strGroup.dataset.i18nAria = 'pad.strengthAria';
+  strGroup.setAttribute('aria-label', t('pad.strengthAria'));
   const strBtns = [];
   for (const [k, text] of [['A', 'A'], ['B', 'B'], ['C', 'EX']]) {
     const b = document.createElement('button');
@@ -480,14 +504,14 @@ function mountSpecialDeck() {
   // Arrow angles when facing right (0=R, 45=DR, 90=D, 135=DL, 180=L). Mirroring horizontally maps deg -> 180 - deg.
   const arrowSeq = (degs) => degs.map((d) => (facingRight ? d : (180 - d + 360) % 360));
   const specs = [
-    { id: 'qcf', name: 'Special 1', kind: 'motion', degs: [90, 45, 0], usesStr: true, cls: '' },
-    { id: 'qcb', name: 'Special 2', kind: 'motion', degs: [90, 135, 180], usesStr: true, cls: '' },
-    { id: 'dp', name: 'Anti-Air', kind: 'motion', degs: [0, 90, 45], usesStr: true, cls: '' },
-    { id: 'dd', name: 'Down×2', kind: 'motion', degs: [90, 90], usesStr: true, cls: '' },
-    { id: 'throw', name: 'Throw', kind: 'chord', mask: PAD_BIT.A | PAD_BIT.D, keys: ['A', 'D'], cls: 'sp-chord' },
-    { id: 'evade', name: 'Evade', kind: 'chord', mask: PAD_BIT.DOWN | PAD_BIT.A | PAD_BIT.B, degs: [90], keys: ['A', 'B'], cls: 'sp-chord' },
-    { id: 'bunker', name: 'Bunker', kind: 'motion', degs: [90, 135, 180], fixedKey: 'D', cls: 'sp-def' },
-    { id: 'arcdrive', name: 'Arc Drive', kind: 'motion', degs: [180, 135, 90, 45, 0], fixedKey: 'C', cls: 'sp-super' },
+    { id: 'qcf', nameKey: 'pad.spQcf', kind: 'motion', degs: [90, 45, 0], usesStr: true, cls: '' },
+    { id: 'qcb', nameKey: 'pad.spQcb', kind: 'motion', degs: [90, 135, 180], usesStr: true, cls: '' },
+    { id: 'dp', nameKey: 'pad.spDp', kind: 'motion', degs: [0, 90, 45], usesStr: true, cls: '' },
+    { id: 'dd', nameKey: 'pad.spDd', kind: 'motion', degs: [90, 90], usesStr: true, cls: '' },
+    { id: 'throw', nameKey: 'pad.spThrow', kind: 'chord', mask: PAD_BIT.A | PAD_BIT.D, keys: ['A', 'D'], cls: 'sp-chord' },
+    { id: 'evade', nameKey: 'pad.spEvade', kind: 'chord', mask: PAD_BIT.DOWN | PAD_BIT.A | PAD_BIT.B, degs: [90], keys: ['A', 'B'], cls: 'sp-chord' },
+    { id: 'bunker', nameKey: 'pad.spBunker', kind: 'motion', degs: [90, 135, 180], fixedKey: 'D', cls: 'sp-def' },
+    { id: 'arcdrive', nameKey: 'pad.spArcDrive', kind: 'motion', degs: [180, 135, 90, 45, 0], fixedKey: 'C', cls: 'sp-super' },
   ];
 
   const btnEntries = [];
@@ -499,7 +523,7 @@ function mountSpecialDeck() {
     btn.dataset.special = s.id;
     const nameEl = document.createElement('span');
     nameEl.className = 'sp-name';
-    nameEl.textContent = s.name;
+    nameEl.textContent = t(s.nameKey);
     const seqEl = document.createElement('span');
     seqEl.className = 'sp-seq';
     seqEl.setAttribute('aria-hidden', 'true');
@@ -532,7 +556,7 @@ function mountSpecialDeck() {
     }
     btn.addEventListener('contextmenu', (e) => e.preventDefault());
     grid.append(btn);
-    btnEntries.push({ spec: s, btn, seqEl });
+    btnEntries.push({ spec: s, btn, nameEl, seqEl });
   }
 
   deck.append(bar, grid);
@@ -545,14 +569,17 @@ function mountSpecialDeck() {
       b.setAttribute('aria-pressed', String((b.dataset.padSpecials === 'on') === showDeck));
     }
     faceBtn.replaceChildren();
+    const facingWord = t('pad.facing');
     if (facingRight) {
-      faceBtn.append('Facing ', makeArrow(0));
+      faceBtn.append(`${facingWord} `, makeArrow(0));
     } else {
-      faceBtn.append(makeArrow(180), ' Facing');
+      faceBtn.append(makeArrow(180), ` ${facingWord}`);
     }
     for (const b of strBtns) b.setAttribute('aria-pressed', String(b.dataset.str === strength));
 
-    for (const { spec, btn, seqEl } of btnEntries) {
+    for (const { spec, btn, nameEl, seqEl } of btnEntries) {
+      const spName = t(spec.nameKey);
+      nameEl.textContent = spName;
       seqEl.replaceChildren();
       if (spec.degs) {
         for (const deg of arrowSeq(spec.degs)) seqEl.append(makeArrow(deg));
@@ -564,14 +591,14 @@ function mountSpecialDeck() {
         k.dataset.k = label;
         k.textContent = label;
         seqEl.append(k);
-        btn.setAttribute('aria-label', `${spec.name} (${label})`);
+        btn.setAttribute('aria-label', `${spName} (${label})`);
       } else if (spec.fixedKey) {
         const k = document.createElement('span');
         k.className = 'sp-key';
         k.dataset.k = spec.fixedKey;
         k.textContent = spec.fixedKey;
         seqEl.append(k);
-        btn.setAttribute('aria-label', `${spec.name} (${spec.fixedKey})`);
+        btn.setAttribute('aria-label', `${spName} (${spec.fixedKey})`);
       } else if (spec.keys) {
         spec.keys.forEach((ch, idx) => {
           if (idx) seqEl.append('+');
@@ -581,7 +608,7 @@ function mountSpecialDeck() {
           k.textContent = ch;
           seqEl.append(k);
         });
-        btn.setAttribute('aria-label', `${spec.name} (${spec.keys.join('+')})`);
+        btn.setAttribute('aria-label', `${spName} (${spec.keys.join('+')})`);
       }
     }
   };
@@ -611,6 +638,7 @@ function mountSpecialDeck() {
     releaseAll: releaseAllSpecials,
     setDefaultFacing(player) { facingRight = player !== 2; renderDeck(); },
     setVisible(on) { showDeck = !!on; saveSpecialsPref(showDeck); if (!showDeck) releaseAllSpecials(); renderDeck(); },
+    refreshLabels: renderDeck,
     get facing() { return facingRight ? 'right' : 'left'; },
     get strength() { return strength; },
   };
@@ -630,7 +658,7 @@ const switchPlayer = (p) => {
   specials.releaseAll();
   specials.setDefaultFacing(p);
   client.switchPlayer(p);
-  const hash = `#room=${encodeURIComponent(client.room)}&p=${p}`;
+  const hash = `#room=${encodeURIComponent(client.room)}&p=${p}&lang=${getUiLanguage()}`;
   try { history.replaceState(null, '', hash); } catch { location.hash = hash; }
 };
 slotBtn.addEventListener('click', () => switchPlayer(client.player === 1 ? 2 : 1));
@@ -655,6 +683,25 @@ if (!('closedBy' in HTMLDialogElement.prototype)) {
   dlg.addEventListener('pointerdown', (e) => { pressedOut = outside(e); });
   dlg.addEventListener('pointerup', (e) => { if (pressedOut && outside(e)) dlg.close(); });
 }
+
+const langBtns = [...dlg.querySelectorAll('[data-pad-lang]')];
+const syncPadLang = (lang) => {
+  applyI18n(document, lang);
+  for (const b of langBtns) b.setAttribute('aria-pressed', String(b.dataset.padLang === lang));
+  syncFsBtn();
+  if (specials) specials.refreshLabels();
+  if (lastState) renderState(lastState);
+};
+for (const b of langBtns) {
+  b.addEventListener('click', () => {
+    const lang = b.dataset.padLang;
+    try { saveLanguage(lang); } catch { /* private mode */ }
+    const hash = `#room=${encodeURIComponent(client.room)}&p=${client.player}&lang=${lang}`;
+    try { history.replaceState(null, '', hash); } catch { /* ignore */ }
+    syncPadLang(lang);
+  });
+}
+syncPadLang(getUiLanguage());
 
 const modeBtns = [...dlg.querySelectorAll('[data-tc-mode]')];
 const layoutBtns = [...dlg.querySelectorAll('[data-tc-layout]')];

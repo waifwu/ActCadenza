@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-i18n-title="title.settings">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,6 +18,8 @@
   input[type=number] { width: 6em; }
   .grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 18px; align-items: center; }
   .grid > label { font-style: italic; color: var(--mb-dim); }
+  html[lang="ja"] .grid > label { font-style: normal; }
+  #language { justify-self: start; min-width: 14em; }
   .src { font-size: .9em; }
   nav.links { display: flex; gap: 16px; flex-wrap: wrap; }
   #confirm h1 { margin: 0 0 8px; font-size: 1.25rem; }
@@ -31,136 +33,143 @@
 <body class="mb">
 <header>
   <div class="mb-headrow">
-    <h1>Settings</h1>
-    <nav class="links" id="nav"><a href="./play.html">Play</a></nav>
+    <h1 data-i18n="settings.heading">Settings</h1>
+    <nav class="links" id="nav"><a href="./play.html" data-i18n="common.play">Play</a></nav>
   </div>
-  <p class="lede">The original Act Cadenza launcher settings (<code>app.cfg</code>) and this browser port's display and sound options. Changes to <code>app.cfg</code> take effect the next time the game starts.</p>
-  <p id="embedded-note" class="banner" hidden>The game is <span class="desk-only">running behind this window</span><span class="phone-only">paused behind this page</span> and reads these settings only when it starts. <strong>Save and restart</strong> saves them and starts the game again, ending the session in progress. <span class="desk-only"><kbd>Esc</kbd> or </span><strong>Close</strong> leaves without saving.</p>
-  <p id="running" class="banner error" hidden>The game is running in another tab. Close it before saving so it does not overwrite your files.</p>
+  <p class="lede" data-i18n-html="settings.ledeHtml">The original Act Cadenza launcher settings (<code>app.cfg</code>) and this browser port's language, display, and sound options. Changes to <code>app.cfg</code> and game text take effect the next time the game starts.</p>
+  <p id="embedded-note" class="banner" data-i18n-html="settings.embeddedNoteHtml" hidden>The game is <span class="desk-only">running behind this window</span><span class="phone-only">paused behind this page</span> and reads these settings only when it starts. <strong>Save and restart</strong> saves them and starts the game again, ending the session in progress. <span class="desk-only"><kbd>Esc</kbd> or </span><strong>Close</strong> leaves without saving.</p>
+  <p id="running" class="banner error" data-i18n="settings.runningWarn" hidden>The game is running in another tab. Close it before saving so it does not overwrite your files.</p>
   <p id="message" class="banner" role="status" aria-live="polite" hidden></p>
 </header>
 
 <main>
 <form id="form" autocomplete="off">
+<section aria-labelledby="lang-h">
+  <h2 id="lang-h" data-i18n="settings.langSection">Language / 言語</h2>
+  <div class="grid">
+    <label for="language" data-i18n="settings.langLabel">Language</label>
+    <select id="language" aria-describedby="language-help">
+      <option value="en" lang="en">English</option>
+      <option value="ja" lang="ja">日本語 (Japanese)</option>
+    </select>
+  </div>
+  <p class="help" id="language-help" data-i18n="settings.langHelp">Switches the menus, sidebars, settings, and the game's own text (story, win quotes, character select, and text graphics; a few in-game menu lines stay in English). Defaults to Japanese when the browser's language is Japanese. Game text applies on the next start.</p>
+</section>
+
 <section aria-labelledby="launcher-h">
-  <h2 id="launcher-h">Startup Menu</h2>
-  <p class="src muted" id="src-app">Reading <code>app.cfg</code>…</p>
+  <h2 id="launcher-h" data-i18n="settings.launcherSection">Startup Menu</h2>
+  <p class="src muted" id="src-app" data-i18n-html="settings.readingAppCfgHtml">Reading <code>app.cfg</code>…</p>
 
   <fieldset>
-    <legend>Video mode</legend>
+    <legend data-i18n="settings.videoMode">Video mode</legend>
     <div class="choice">
-      <label><input type="radio" name="screenMode" value="fullscreen"> Use full screen mode</label>
-      <label><input type="radio" name="screenMode" value="windowed"> Use windowed mode</label>
+      <label><input type="radio" name="screenMode" value="fullscreen"> <span data-i18n="settings.fullscreenOpt">Use full screen mode</span></label>
+      <label><input type="radio" name="screenMode" value="windowed"> <span data-i18n="settings.windowedOpt">Use windowed mode</span></label>
     </div>
-    <p class="help">Stored in <code>app.cfg</code>. <span class="desk-only">Browsers require a click or key press to enter full screen: use the <strong>Full screen</strong> button on the game page or Alt+Enter.</span><span class="phone-only">On mobile browsers that support full screen, the game enters full screen on your first touch in landscape or via the Menu drawer.</span></p>
+    <p class="help" data-i18n-html="settings.videoHelpHtml">Stored in <code>app.cfg</code>. <span class="desk-only">Browsers require a click or key press to enter full screen: use the <strong>Full screen</strong> button on the game page or Alt+Enter.</span><span class="phone-only">On mobile browsers that support full screen, the game enters full screen on your first touch in landscape or via the Menu drawer.</span></p>
   </fieldset>
 
   <fieldset>
-    <legend>Display color depth</legend>
+    <legend data-i18n="settings.colorDepth">Display color depth</legend>
     <div class="choice">
-      <label><input type="radio" name="colorDepth" value="16"> 16-bit color</label>
-      <label><input type="radio" name="colorDepth" value="32"> 32-bit color</label>
+      <label><input type="radio" name="colorDepth" value="16"> <span data-i18n="settings.color16">16-bit color</span></label>
+      <label><input type="radio" name="colorDepth" value="32"> <span data-i18n="settings.color32">32-bit color</span></label>
     </div>
-    <p class="help">Display colour depth requested by Act Cadenza in full-screen mode (32-bit recommended).</p>
+    <p class="help" data-i18n="settings.colorHelp">Display colour depth requested by Act Cadenza in full-screen mode (32-bit recommended).</p>
   </fieldset>
 
   <fieldset>
-    <legend>Controllers &amp; keyboard</legend>
-    <p class="help">Keyboard keys, player controller assignments and which controller button does what (A, B, C, D, Q, the A+D, A+B and A+B+C shortcuts, and Pause) are set on the <a href="./controls.html" id="controls-link">Controls page</a>. Act Cadenza's own Options screen has no key or button configuration.</p>
+    <legend data-i18n="settings.ctrlLegend">Controllers &amp; keyboard</legend>
+    <p class="help" data-i18n-html="settings.ctrlHelpHtml">Keyboard keys, player controller assignments and which controller button does what (A, B, C, D, Q, the A+D, A+B and A+B+C shortcuts, and Pause) are set on the <a href="./controls.html" id="controls-link">Controls page</a>. Act Cadenza's own Options screen has no key or button configuration.</p>
   </fieldset>
 </section>
 
 <section aria-labelledby="detail-h">
-  <h2 id="detail-h">Detailed configuration</h2>
+  <h2 id="detail-h" data-i18n="settings.detailSection">Detailed configuration</h2>
 
   <fieldset>
-    <legend>Texture color depth</legend>
+    <legend data-i18n="settings.texDepth">Texture color depth</legend>
     <div class="choice">
-      <label><input type="radio" name="textureColorDepth" value="16"> 16-bit textures</label>
-      <label><input type="radio" name="textureColorDepth" value="32"> 32-bit textures (recommended)</label>
+      <label><input type="radio" name="textureColorDepth" value="16"> <span data-i18n="settings.tex16">16-bit textures</span></label>
+      <label><input type="radio" name="textureColorDepth" value="32"> <span data-i18n="settings.tex32">32-bit textures (recommended)</span></label>
     </div>
-    <p class="help">16-bit textures reduce colour precision and can show banding; 32-bit is crisp and used by default.</p>
+    <p class="help" data-i18n="settings.texHelp">16-bit textures reduce colour precision and can show banding; 32-bit is crisp and used by default.</p>
   </fieldset>
 
   <fieldset>
-    <legend>Game speed</legend>
+    <legend data-i18n="settings.speedLegend">Game speed</legend>
     <div class="choice">
-      <label>Frame rate (30–180) <input type="number" id="gameSpeed" min="30" max="180" step="1" required></label>
-      <span class="muted">frames per second; 60 is normal speed</span>
+      <label><span data-i18n="settings.frameRateLabel">Frame rate (30–180)</span> <input type="number" id="gameSpeed" min="30" max="180" step="1" required></label>
+      <span class="muted" data-i18n="settings.fpsUnit">frames per second; 60 is normal speed</span>
     </div>
-    <p class="help">Stored in <code>app.cfg</code> and enforced by the port's frame pacer.</p>
+    <p class="help" data-i18n-html="settings.speedHelpHtml">Stored in <code>app.cfg</code> and enforced by the port's frame pacer.</p>
   </fieldset>
 </section>
 
 <section aria-labelledby="host-h">
-  <h2 id="host-h">This browser</h2>
-  <p class="help">Browser-port display and audio settings stored locally in this browser. URL parameters (<code>?scale=</code>, <code>?scaling=</code>, <code>?sound=</code>, <code>?audioLatency=</code>, <code>?mouse=</code>, <code>?lowlatency=</code>, <code>?lang=</code>) override them.</p>
+  <h2 id="host-h" data-i18n="settings.browserSection">This browser</h2>
+  <p class="help" data-i18n-html="settings.browserHelpHtml">Browser-port display and audio settings stored locally in this browser. URL parameters (<code>?scale=</code>, <code>?scaling=</code>, <code>?sound=</code>, <code>?audioLatency=</code>, <code>?mouse=</code>, <code>?lowlatency=</code>, <code>?lang=</code>) override them.</p>
   <div class="grid">
-    <label for="language">Game text</label>
-    <span><select id="language">
-      <option value="en">English</option>
-      <option value="ja" lang="ja">日本語 (Japanese)</option>
-    </select> <span class="muted">(story, win quotes, character select and the pictures with words on them, from the game's original files; a few menu lines stay in English. Starts as Japanese where the browser's language is Japanese. Used from the game's next start)</span></span>
-    <label for="scale" class="desk-only">Picture size</label>
+    <label for="scale" class="desk-only" data-i18n="settings.pictureSize">Picture size</label>
     <select id="scale" class="desk-only">
-      <option value="fit">Fit the window</option>
+      <option value="fit" data-i18n="settings.scaleFit">Fit the window</option>
       <option value="1">640 × 480</option>
       <option value="2">1280 × 960</option>
       <option value="3">1920 × 1440</option>
       <option value="4">2560 × 1920</option>
     </select>
-    <label for="scaling">Scaling</label>
+    <label for="scaling" data-i18n="settings.scaling">Scaling</label>
     <select id="scaling">
-      <option value="sharp">Sharp bilinear: even, crisp pixels at any size</option>
-      <option value="pixels">Sharp pixels (nearest neighbour)</option>
-      <option value="smooth">Smooth (bilinear)</option>
-      <option value="upscale">Upscale: smooth curves, crisp edges (recommended)</option>
+      <option value="sharp" data-i18n="settings.scalingSharp">Sharp bilinear: even, crisp pixels at any size</option>
+      <option value="pixels" data-i18n="settings.scalingPixels">Sharp pixels (nearest neighbour)</option>
+      <option value="smooth" data-i18n="settings.scalingSmooth">Smooth (bilinear)</option>
+      <option value="upscale" data-i18n="settings.scalingUpscale">Upscale: smooth curves, crisp edges (recommended)</option>
     </select>
-    <label for="sound">Sound</label>
-    <span><label class="check"><input type="checkbox" id="sound"> Sound on</label></span>
-    <label for="volume">Volume</label>
+    <label for="sound" data-i18n="settings.soundLabel">Sound</label>
+    <span><label class="check"><input type="checkbox" id="sound"> <span data-i18n="settings.soundOn">Sound on</span></label></span>
+    <label for="volume" data-i18n="settings.volumeLabel">Volume</label>
     <span><input type="range" id="volume" min="0" max="100" step="1"> <output id="volume-out" for="volume"></output>
-      <span class="muted">(master volume on top of the game's BGM and SFX levels)</span></span>
-    <label for="audioLatency">Audio latency</label>
-    <span><input type="number" id="audioLatency" min="10" max="500" step="5"> ms <span class="muted">(raise if sound clicks or clips)</span></span>
-    <label for="lowLatency">Low latency</label>
-    <span><label class="check"><input type="checkbox" id="lowLatency"> Show frames without waiting for the page</label> <span class="muted">(off by default; where the browser supports it the picture reaches the screen a frame or two sooner, and it may tear)</span></span>
-    <label for="mouse" class="desk-only">Mouse controls</label>
-    <span class="desk-only"><label class="check"><input type="checkbox" id="mouse"> Use mouse in menus</label> <span class="muted">(off by default; wheel moves, left click A, right click B, middle click C)</span></span>
+      <span class="muted" data-i18n="settings.volumeHelp">(master volume on top of the game's BGM and SFX levels)</span></span>
+    <label for="audioLatency" data-i18n="settings.audioLatencyLabel">Audio latency</label>
+    <span><input type="number" id="audioLatency" min="10" max="500" step="5"> ms <span class="muted" data-i18n="settings.audioLatencyHelp">(raise if sound clicks or clips)</span></span>
+    <label for="lowLatency" data-i18n="settings.lowLatencyLabel">Low latency</label>
+    <span><label class="check"><input type="checkbox" id="lowLatency"> <span data-i18n="settings.lowLatencyCheck">Show frames without waiting for the page</span></label> <span class="muted" data-i18n="settings.lowLatencyHelp">(off by default; where the browser supports it the picture reaches the screen a frame or two sooner, and it may tear)</span></span>
+    <label for="mouse" class="desk-only" data-i18n="settings.mouseLabel">Mouse controls</label>
+    <span class="desk-only"><label class="check"><input type="checkbox" id="mouse"> <span data-i18n="settings.mouseCheck">Use mouse in menus</span></label> <span class="muted" data-i18n="settings.mouseHelp">(off by default; wheel moves, left click A, right click B, middle click C)</span></span>
   </div>
 </section>
 
 <section aria-labelledby="saves-h">
-  <h2 id="saves-h">Stored game files</h2>
-  <p class="help">Files currently saved in this browser's private storage for Act Cadenza (settings, records, survival rankings, and saved replays).</p>
+  <h2 id="saves-h" data-i18n="settings.savesSection">Stored game files</h2>
+  <p class="help" data-i18n="settings.savesHelp">Files currently saved in this browser's private storage for Act Cadenza (settings, records, survival rankings, and saved replays).</p>
   <dl class="kv" id="save-summary"></dl>
 </section>
 
 <section aria-labelledby="save-h">
-  <h2 id="save-h">Save</h2>
+  <h2 id="save-h" data-i18n="settings.saveSection">Save</h2>
   <div class="row" id="save-row">
-    <button type="submit" id="save">Save</button>
-    <button type="button" id="revert" class="secondary">Undo changes</button>
-    <button type="button" id="reset" class="danger">Reset to defaults…</button>
+    <button type="submit" id="save" data-i18n="settings.saveBtn">Save</button>
+    <button type="button" id="revert" class="secondary" data-i18n="settings.undoBtn">Undo changes</button>
+    <button type="button" id="reset" class="danger" data-i18n="settings.resetBtn">Reset to defaults…</button>
   </div>
-  <p class="help">Reset restores <code>app.cfg</code> and browser settings to their 32-bit windowed defaults while keeping <code>cfg.cfg</code>, <code>_Ranking.dat</code>, and your saved replays.</p>
-  <h3>Export and import</h3>
+  <p class="help" data-i18n-html="settings.resetHelpHtml">Reset restores <code>app.cfg</code> and browser settings to their 32-bit windowed defaults while keeping <code>cfg.cfg</code>, <code>_Ranking.dat</code>, and your saved replays.</p>
+  <h3 data-i18n="settings.exportImport">Export and import</h3>
   <div class="row">
-    <button type="button" id="export" class="secondary">Export settings &amp; saves (zip)</button>
-    <label class="filebtn secondary">Import settings &amp; saves (zip)&hellip;<input id="import" type="file" accept=".zip,application/zip"></label>
+    <button type="button" id="export" class="secondary" data-i18n="settings.exportBtn">Export settings &amp; saves (zip)</button>
+    <label class="filebtn secondary"><span data-i18n="settings.importBtn">Import settings &amp; saves (zip)&hellip;</span><input id="import" type="file" accept=".zip,application/zip"></label>
   </div>
-  <p class="help">The zip backs up <code>MBAC/app.cfg</code>, <code>MBAC/cfg.cfg</code>, <code>MBAC/_Ranking.dat</code>, <code>MBAC/Replay/*</code>, and <code>mbac-settings.json</code>.</p>
+  <p class="help" data-i18n-html="settings.zipHelpHtml">The zip backs up <code>MBAC/app.cfg</code>, <code>MBAC/cfg.cfg</code>, <code>MBAC/_Ranking.dat</code>, <code>MBAC/Replay/*</code>, and <code>mbac-settings.json</code>.</p>
 </section>
 </form>
 </main>
 
 <dialog id="confirm" aria-labelledby="confirm-title">
   <form method="dialog">
-    <h1 id="confirm-title">Reset settings?</h1>
+    <h1 id="confirm-title" data-i18n="settings.confirmTitle">Reset settings?</h1>
     <p id="confirm-text"></p>
     <div class="row end">
-      <button value="cancel" class="secondary" autofocus>Cancel</button>
-      <button value="ok" id="confirm-ok" class="danger">Reset</button>
+      <button value="cancel" class="secondary" data-i18n="common.cancel" autofocus>Cancel</button>
+      <button value="ok" id="confirm-ok" class="danger" data-i18n="settings.confirmResetOk">Reset</button>
     </div>
   </form>
 </dialog>

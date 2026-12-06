@@ -21,6 +21,7 @@
 
 import { mountGameFs } from './lib/vfs.js';
 import { pageSettings, holdGameLock } from './lib/settings-store.js';
+import { applyI18n, getUiLanguage, t, watchUiLanguage } from './lib/i18n.js';
 import { hasJspi, installJspi, instantiateBuild } from './lib/jspi.js';
 import { runPrefetch } from './lib/prefetch.js';
 import { createLoadingScreen } from './lib/loading-screen.js';
@@ -40,6 +41,7 @@ import {
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const prefs = pageSettings(params);
+applyI18n(document, prefs.language);
 
 export const GUEST_DIR = 'C:\\Games\\MBACPC_EN';
 const EXE_NAME = 'mbacPC.exe';
@@ -58,14 +60,26 @@ function show(kind, html) {
   m.innerHTML = html;
   m.hidden = false;
 }
-function status(text) {
+// The status line. `text` is a string, or a function for text that follows the page's language:
+// the last status is kept, and paintStatus() shows it again after a change of language, which
+// puts the fixed text of the page (and so these elements' "Loading…") back first.
+let statusNow = null;
+function status(text, kind = null) {
+  statusNow = { text, kind };
+  paintStatus(true);
+}
+function paintStatus(log = false) {
+  if (!statusNow) return;
+  const { kind } = statusNow;
+  const text = typeof statusNow.text === 'function' ? statusNow.text() : statusNow.text;
   const el = $('status');
   el.textContent = text;
   const info = $('info'), lbl = $('status-lbl');
-  const isFps = /\bfps\b/.test(text);
-  const state = isFps ? 'live' : /error/i.test(text) ? 'err' : /^(Stopped|Game closed)/.test(text) ? 'stop' : 'load';
+  const isFps = kind === 'live' || /\bfps\b/.test(text);
+  const state = kind || (isFps ? 'live' : /error/i.test(text) ? 'err' : /^(Stopped|Game closed)/.test(text) ? 'stop' : 'load');
+  el.dataset.state = state;
   el.classList.toggle('idle', !isFps);
-  if (lbl) lbl.textContent = isFps ? 'Frame rate' : 'Status';
+  if (lbl) lbl.textContent = isFps ? t('play.frameRate') : t('play.status');
   if (info) info.dataset.state = state;
   const mobFps = $('mob-fps'), mobSt = $('mob-status'), mdSt = $('md-status');
   if (mobFps) mobFps.dataset.state = state;
@@ -79,14 +93,14 @@ function status(text) {
     } else mobSt.textContent = text;
   }
   if (mdSt) mdSt.textContent = text;
-  console.log(`[play] ${text}`);
+  if (log) console.log(`[play] ${text}`);
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ------------------------------------------------------------ saves that are not being kept
-const STORAGE_NOTICES = {
-  unavailable: 'This window gives the game no storage, so progress, settings and replays last only until the page is closed or reloaded. A normal (not private) window, opened from https or from localhost, keeps them.',
-  'flush-failed': 'Your progress could not be written to this browser\u2019s storage. The game keeps trying; if this stays, the device may be out of free space.',
+const STORAGE_NOTICE_KEYS = {
+  unavailable: 'play.storageUnavailable',
+  'flush-failed': 'play.storageFlushFailed',
 };
 
 // Notices above the game that the player can dismiss, each about one thing ('storage',
@@ -94,7 +108,7 @@ const STORAGE_NOTICES = {
 // one in front is dismissed or no longer holds: a second notice does not wipe out the first.
 // An error message (show('error', ...)) is never replaced by one.
 const notices = (() => {
-  const waiting = new Map(); // about -> text
+  const waiting = new Map(); // about -> textOrFn
   const paint = () => {
     const m = $('message');
     if (!m.hidden && m.classList.contains('error')) return;
@@ -103,11 +117,12 @@ const notices = (() => {
       if (m.dataset.about) { delete m.dataset.about; m.hidden = true; m.replaceChildren(); }
       return;
     }
-    const [about, text] = front;
+    const [about, raw] = front;
+    const text = typeof raw === 'function' ? raw() : raw;
     const dismiss = document.createElement('button');
     dismiss.type = 'button';
     dismiss.className = 'secondary';
-    dismiss.textContent = 'Dismiss';
+    dismiss.textContent = t('common.dismiss');
     dismiss.addEventListener('click', () => { drop(about); $('canvas').focus({ preventScroll: true }); });
     m.className = 'banner warn';
     m.dataset.about = about;
@@ -115,7 +130,7 @@ const notices = (() => {
     m.hidden = false;
   };
   const drop = (about) => { if (waiting.delete(about)) paint(); };
-  return { raise(about, text) { waiting.set(about, text); paint(); }, drop, get waiting() { return [...waiting.keys()]; } };
+  return { raise(about, text) { waiting.set(about, text); paint(); }, drop, refresh: paint, get waiting() { return [...waiting.keys()]; } };
 })();
 
 function storageNotices() {
@@ -124,7 +139,7 @@ function storageNotices() {
     if (kind === 'flush-ok') { failing = false; notices.drop('storage'); return; }
     console.warn(`[play] storage: ${detail}`);
     if (kind === 'flush-failed') { if (failing) return; failing = true; }
-    if (STORAGE_NOTICES[kind]) notices.raise('storage', STORAGE_NOTICES[kind]);
+    if (STORAGE_NOTICE_KEYS[kind]) notices.raise('storage', () => t(STORAGE_NOTICE_KEYS[kind]));
   };
 }
 
@@ -147,9 +162,11 @@ function keepStorage() {
 // ------------------------------------------------------------ the keys in the side strips
 const KEY_ROWS = [
   [['UP', '↑'], ['DOWN', '↓'], ['LEFT', '←'], ['RIGHT', '→']],
-  [['A', 'A', 'weak'], ['B', 'B', 'mid'], ['C', 'C', 'strong'], ['D', 'D', 'shield']],
-  [['Q', 'Q', 'quick'], ['D2', 'A+D', 'throw']],
+  [['A', 'A', 'play.roleWeak'], ['B', 'B', 'play.roleMid'], ['C', 'C', 'play.roleStrong'], ['D', 'D', 'play.roleShield']],
+  [['Q', 'Q', 'play.roleQuick'], ['D2', 'A+D', 'play.roleThrow']],
 ];
+const DIR_ARIA = { UP: 'common.dirUp', DOWN: 'common.dirDown', LEFT: 'common.dirLeft', RIGHT: 'common.dirRight' };
+const ARROW_ARIA = { ArrowUp: 'common.arrowUp', ArrowDown: 'common.arrowDown', ArrowLeft: 'common.arrowLeft', ArrowRight: 'common.arrowRight' };
 const SHORT_KEY = {
   Space: 'Spc', Enter: 'Ent', NumpadEnter: 'NEnt', Backspace: 'BkSp', Escape: 'Esc', PageUp: 'PgUp',
   PageDown: 'PgDn', Insert: 'Ins', Delete: 'Del', ShiftLeft: 'L⇧', ShiftRight: 'R⇧', ControlLeft: 'LCtl',
@@ -181,7 +198,7 @@ function makeActionLabel(id, fallback) {
   const l = document.createElement('span');
   l.className = 'lbl';
   if (Object.hasOwn(DIR_DEG, id)) {
-    l.setAttribute('aria-label', id.toLowerCase());
+    l.setAttribute('aria-label', DIR_ARIA[id] ? t(DIR_ARIA[id]) : id.toLowerCase());
     l.append(makeArrow(DIR_DEG[id]));
   } else if (/^[ABCDQ]$/.test(id)) {
     l.append(makeButton(id));
@@ -201,10 +218,10 @@ function makeActionLabel(id, fallback) {
 
 function keycap(code) {
   const k = document.createElement('kbd');
-  if (!code) { k.textContent = '—'; k.title = 'No key'; k.className = 'none'; return k; }
+  if (!code) { k.textContent = '—'; k.title = t('common.noKey'); k.className = 'none'; return k; }
   if (Object.hasOwn(DIR_DEG, code)) {
     k.title = keyLabel(code);
-    k.setAttribute('aria-label', `${code.replace('Arrow', '')} arrow`);
+    k.setAttribute('aria-label', ARROW_ARIA[code] ? t(ARROW_ARIA[code]) : `${code.replace('Arrow', '')} arrow`);
     k.append(makeArrow(DIR_DEG[code]));
     return k;
   }
@@ -232,10 +249,10 @@ function showKeys() {
         grid.append(cell);
       }
       if (row.some((r) => r[2])) {
-        for (const [, , role] of row) {
+        for (const [, , roleKey] of row) {
           const r = document.createElement('span');
           r.className = 'role';
-          r.textContent = role || '';
+          r.textContent = roleKey ? t(roleKey) : '';
           grid.append(r);
         }
       }
@@ -244,22 +261,26 @@ function showKeys() {
   }
   const note = document.querySelector('.keys .note');
   if (note) {
-    const rows = [[keys(1, 'A')[0], 'Confirm'], [keys(1, 'B')[0], 'Go back'], [keysOf(c, 'PAUSE')[0], 'Pause']];
+    const rows = [
+      [keys(1, 'A')[0], t('play.confirm'), false],
+      [keys(1, 'B')[0], t('play.goBack'), false],
+      [keysOf(c, 'PAUSE')[0], t('common.pause'), true],
+    ];
     note.replaceChildren();
-    for (const [code, what] of rows) {
+    for (const [code, what, isPause] of rows) {
       if (!code) continue;
-      const t = document.createElement('span');
-      t.textContent = what;
-      if (what === 'Pause') {
-        t.id = 'pause-what';
-        if (document.body.classList.contains('page-paused')) t.textContent = 'Resume';
+      const s = document.createElement('span');
+      s.textContent = what;
+      if (isPause) {
+        s.id = 'pause-what';
+        if (document.body.classList.contains('page-paused')) s.textContent = t('common.resume');
       }
-      note.append(keycap(code), t);
+      note.append(keycap(code), s);
     }
     if (prefs.mouse) {
       const all = document.createElement('span');
       all.className = 'all';
-      all.textContent = 'Mouse: wheel moves, left click A, right click B.';
+      all.textContent = t('play.mouseNote');
       note.append(all);
     }
   }
@@ -455,8 +476,8 @@ function createLatencyMeter() {
 function showLatency(meter, audio) {
   const input = meter.inputMs(), sound = meter.soundMs(audio);
   const inEl = $('lat-input'), sndEl = $('lat-sound');
-  const inTxt = input === null ? 'press a key' : `${Math.round(input)} ms`;
-  const sndTxt = sound !== null ? `${Math.round(sound)} ms` : audio && audio.state === 'on' ? '…' : 'off';
+  const inTxt = input === null ? t('play.pressAKey') : `${Math.round(input)} ms`;
+  const sndTxt = sound !== null ? `${Math.round(sound)} ms` : audio && audio.state === 'on' ? '…' : t('common.offLower');
   inEl.textContent = inTxt;
   inEl.classList.toggle('idle', input === null);
   sndEl.textContent = sndTxt;
@@ -664,7 +685,7 @@ function showEnding() {
   document.body.classList.add('ended');
   $('canvas').style.visibility = 'hidden';
   $('ending').hidden = false;
-  status('Game closed');
+  status(() => t('play.gameClosed'), 'stop');
   const restart = () => location.reload();
   again.addEventListener('click', restart);
   let keys = ['Enter', 'NumpadEnter', 'Space'];
@@ -697,7 +718,7 @@ function makeHost(fs, cfg) {
       if (r.length > 120) r.shift();
       if (frame % 30 === 0 && r.length > 1) {
         const fps = (r.length - 1) * 1000 / (r[r.length - 1] - r[0]);
-        status(`${fps.toFixed(1)} fps`);
+        status(`${fps.toFixed(1)} fps`, 'live');
         if (host.latency) showLatency(host.latency, host.audio);
         if (host.onProgress) host.onProgress(frame, fps);
       }
@@ -744,14 +765,14 @@ function soundUi(a) {
   b.disabled = a.state !== 'waiting' && a.state !== 'on';
   b.className = `sound ${clsState}`;
   b.setAttribute('aria-pressed', String(active));
-  b.title = a.state === 'on' ? (muted ? 'Click to unmute sound' : 'Click to mute sound') : '';
+  b.title = a.state === 'on' ? (muted ? t('play.soundUnmuteTitle') : t('play.soundMuteTitle')) : '';
   b.textContent = {
-    waiting: 'Sound is off: click or press a key',
-    starting: 'Starting sound…',
-    on: 'Sound on',
-    muted: 'Sound muted',
-    failed: `No sound: ${a.error}`,
-  }[clsState] || 'Sound off';
+    waiting: t('play.soundWaiting'),
+    starting: t('play.soundStarting'),
+    on: t('play.soundOn'),
+    muted: t('play.soundMuted'),
+    failed: t('play.soundFailed', { error: a.error }),
+  }[clsState] || t('play.soundOff');
   const mb = $('mob-sound');
   if (mb) {
     mb.hidden = false;
@@ -759,12 +780,12 @@ function soundUi(a) {
     mb.className = `mhud-btn ${clsState}`;
     mb.setAttribute('aria-pressed', String(active));
     mb.textContent = {
-      waiting: 'Sound: Tap',
-      starting: 'Sound…',
-      on: 'Sound on',
-      muted: 'Muted',
-      failed: 'No sound',
-    }[clsState] || 'Sound';
+      waiting: t('play.mobSoundWaiting'),
+      starting: t('play.mobSoundStarting'),
+      on: t('play.mobSoundOn'),
+      muted: t('play.mobSoundMuted'),
+      failed: t('play.mobSoundFailed'),
+    }[clsState] || t('play.sound');
   }
   const md = $('md-sound');
   if (md) {
@@ -773,12 +794,12 @@ function soundUi(a) {
     md.classList.toggle('muted', clsState === 'muted');
     md.setAttribute('aria-pressed', String(active));
     md.textContent = {
-      waiting: 'Tap to enable sound',
-      starting: 'Starting sound…',
-      on: 'Sound on (tap to mute)',
-      muted: 'Sound muted (tap to unmute)',
-      failed: `No sound: ${a.error}`,
-    }[clsState] || 'Sound off';
+      waiting: t('play.mdSoundWaiting'),
+      starting: t('play.soundStarting'),
+      on: t('play.mdSoundOn'),
+      muted: t('play.mdSoundMuted'),
+      failed: t('play.soundFailed', { error: a.error }),
+    }[clsState] || t('play.soundOff');
   }
 }
 
@@ -911,37 +932,53 @@ function wireKeyboardPause({ pagePause, pageHeld, gamePaused }) {
 
 function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null }) {
   const pauseBtn = $('mob-pause');
-  let pageHolds = false, pauseCheck = 0, statusWas = '', deskWas = '', note = null;
+  let pageHolds = false, pauseCheck = 0, statusWas = '', deskWas = '', pausedLabel = '', note = null;
+  // What a pause held by the page shows, in the page's language: the button, and while it holds,
+  // "Paused" on the two status lines (what they said is kept for the resume) and the note over
+  // the picture. Also called after a change of language, once the status line is painted again.
+  const paintPause = (on) => {
+    pauseBtn.textContent = on ? t('common.resume') : t('common.pause');
+    pauseBtn.setAttribute('aria-label', on ? t('play.resumeGameAria') : t('play.pauseGameAria'));
+    const what = $('pause-what');
+    if (what) what.textContent = on ? t('common.resume') : t('common.pause');
+    if (!on) return;
+    const st = $('mob-status'), pill = $('mob-fps'), desk = $('status'), lbl = $('status-lbl');
+    pausedLabel = t('play.paused');
+    if (st) { statusWas = st.textContent; st.textContent = pausedLabel; }
+    if (pill) pill.dataset.state = 'stop';
+    if (desk) { deskWas = desk.textContent; desk.textContent = pausedLabel; if (lbl) lbl.textContent = t('play.status'); }
+    if (note) {
+      let key = null;
+      try { key = keysOf(loadControls(), 'PAUSE')[0] || null; } catch { key = null; }
+      note.textContent = key ? t('play.pausedResumeHint', { key: keyLabel(key) }) : pausedLabel;
+      note.style.fontStyle = getUiLanguage() === 'ja' ? 'normal' : 'italic';
+    }
+  };
   const pagePause = (on) => {
     if (!pause || !pauseBtn || on === pageHolds) return;
     pageHolds = on;
-    pauseBtn.textContent = on ? 'Resume' : 'Pause';
-    pauseBtn.setAttribute('aria-label', on ? 'Resume game' : 'Pause game');
     pauseBtn.classList.toggle('waiting', on);
     document.body.classList.toggle('page-paused', on);
-    const what = $('pause-what');
-    if (what) what.textContent = on ? 'Resume' : 'Pause';
     const st = $('mob-status'), pill = $('mob-fps'), desk = $('status'), lbl = $('status-lbl');
     if (on) {
       touch.releaseAll();
       pause.hold();
-      if (st) { statusWas = st.textContent; st.textContent = 'Paused'; }
-      if (pill) pill.dataset.state = 'stop';
-      if (desk) { deskWas = desk.textContent; desk.textContent = 'Paused'; if (lbl) lbl.textContent = 'Status'; }
       if (!document.body.classList.contains('mobile')) {
-        let key = null;
-        try { key = keysOf(loadControls(), 'PAUSE')[0] || null; } catch { key = null; }
         note = document.createElement('p');
         note.setAttribute('role', 'status');
-        note.textContent = key ? `Paused · ${keyLabel(key)} resumes` : 'Paused';
         note.style.cssText = 'align-self:center;justify-self:center;z-index:5;margin:0;padding:.45em 1.3em;border-radius:999px;'
-          + 'background:rgb(4 10 24 / .82);box-shadow:0 0 0 1px rgb(228 238 252 / .42);color:#fff;font:italic 1.3rem/1.3 var(--mb-serif, serif);pointer-events:none;';
+          + 'background:rgb(4 10 24 / .82);box-shadow:0 0 0 1px rgb(228 238 252 / .42);color:#fff;font:1.3rem/1.3 var(--mb-serif, serif);pointer-events:none;';
         $('screen').append(note);
       }
+      paintPause(true);
     } else {
-      if (st && st.textContent === 'Paused') st.textContent = statusWas;
+      paintPause(false);
+      if (st && st.textContent === pausedLabel) st.textContent = statusWas;
       if (pill) pill.dataset.state = 'live';
-      if (desk && desk.textContent === 'Paused') { desk.textContent = deskWas; if (lbl && /\bfps\b/.test(deskWas)) lbl.textContent = 'Frame rate'; }
+      if (desk && desk.textContent === pausedLabel) {
+        desk.textContent = deskWas;
+        if (lbl && /\bfps\b/.test(deskWas)) lbl.textContent = t('play.frameRate');
+      }
       if (note) { note.remove(); note = null; }
       pause.release();
     }
@@ -984,7 +1021,7 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
     syncFullscreenBtn();
     holdGame(true);
     const st = $('md-status');
-    if (st && pause && /\bfps\b/.test(st.textContent)) st.textContent = 'Paused';
+    if (st && pause && /\bfps\b/.test(st.textContent)) st.textContent = t('play.paused');
     drawer.showModal();
   };
   if (drawer) drawer.addEventListener('close', () => { drawer.returnValue = ''; holdGame(false); });
@@ -1042,7 +1079,7 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
     const avail = fullscreenAvailable($('stage'));
     if (fsBtn) {
       fsBtn.hidden = !avail;
-      fsBtn.textContent = isInFullscreen() ? 'Leave full screen' : 'Full screen';
+      fsBtn.textContent = isInFullscreen() ? t('play.leaveFullscreenShort') : t('play.fullscreenShort');
     }
     if (iosHint) iosHint.hidden = avail || isStandalone || !isIos;
   };
@@ -1182,13 +1219,16 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
       fullscreen.layout();
     });
   }
-  return { pagePause, pageHeld: () => pageHolds };
+  // The page's language changed: its fixed text and the status line have been painted again, and
+  // what this part of the page had put over them goes back on.
+  const refreshLanguage = () => {
+    syncFullscreenBtn();
+    if (pauseBtn && pageHolds) paintPause(true);
+    const md = $('md-status');
+    if (drawerHolds && md && /\bfps\b/.test(md.textContent)) md.textContent = t('play.paused');
+  };
+  return { pagePause, pageHeld: () => pageHolds, syncFullscreenBtn, refreshLanguage };
 }
-
-const PAD_WARN_NO_SERVER = 'Phone controller pairing needs either the Cloudflare Workers deployment or the local LAN server (serve.mjs). Plain static hosting has no WebSocket signaling endpoint.';
-const PAD_WARN_LOOPBACK = 'This server only answers this computer, so a phone cannot open these codes. Stop it and start it again with: node serve.mjs --host 0.0.0.0';
-const PAD_WARN_LOST = 'The connection for phone pads was lost and this page has stopped trying. Close this and open Phone pads again to retry.';
-const PAD_WARN_REPLACED = 'Another tab of the game took over these phone pads. Press New code to pair phones with this tab.';
 
 function wirePhonePads(host, { pagePause = null, pageHeld = () => false, gamePaused = () => null } = {}) {
   const btn = $('phone-pads');
@@ -1197,25 +1237,27 @@ function wirePhonePads(host, { pagePause = null, pageHeld = () => false, gamePau
   const roomEl = $('pd-room');
   const warnEl = $('pd-warn');
   let lastQrKey = '';
+  let lastPadStatus = null;
   const renderQrs = (padHost, loopbackOnly = false) => {
-    const key = `${padHost.room}|${padHost.padUrl(1)}|${loopbackOnly}`;
+    const lang = getUiLanguage();
+    const key = `${padHost.room}|${padHost.padUrl(1, lang)}|${loopbackOnly}|${lang}`;
     if (key === lastQrKey) return;
     lastQrKey = key;
     // the start of the code, as a name for the room: nobody types it (it is in the QR codes)
     roomEl.textContent = padHost.room.slice(0, 6);
-    roomEl.title = `Room ${padHost.room}`;
+    roomEl.title = t('play.pdRoomTitle', { room: padHost.room });
     for (const p of [1, 2]) {
-      const url = padHost.padUrl(p);
+      const url = padHost.padUrl(p, lang);
       const box = $(`pd-qr-${p}`);
       // no code that no phone could open: the warning says how to start the server instead
-      if (box) box.innerHTML = loopbackOnly ? '' : qrSvg(url, { label: `QR code for Player ${p} phone controller` });
+      if (box) box.innerHTML = loopbackOnly ? '' : qrSvg(url, { label: t('play.pdQrAria', { p }) });
     }
   };
   const warn = (st) => {
-    const text = st.replaced ? PAD_WARN_REPLACED
-      : st.lost ? PAD_WARN_LOST
-        : !st.available ? PAD_WARN_NO_SERVER
-          : st.loopbackOnly ? PAD_WARN_LOOPBACK : '';
+    const text = st.replaced ? t('play.pdWarnReplaced')
+      : st.lost ? t('play.pdWarnLost')
+        : !st.available ? t('play.pdWarnNoServer')
+          : st.loopbackOnly ? t('play.pdWarnLoopback') : '';
     warnEl.textContent = text;
     warnEl.hidden = !text;
   };
@@ -1235,31 +1277,33 @@ function wirePhonePads(host, { pagePause = null, pageHeld = () => false, gamePau
     return false;
   };
   const labelFor = (s) => {
-    if (!s.connected) return s.pending ? 'Connecting…' : 'Waiting…';
+    if (!s.connected) return s.pending ? t('play.pdConnecting') : t('play.pdWaiting');
     const ms = Number.isFinite(s.rttMs) ? ` · ${s.rttMs} ms` : '';
     return s.transport === 'lan' ? `Wi-Fi LAN${ms}` : `Wi-Fi P2P${ms}`;
+  };
+  const paintPadStatus = (st) => {
+    lastPadStatus = st;
+    const active = [];
+    for (const p of [1, 2]) {
+      const s = st.slots[p];
+      if (s.connected) active.push(`P${p}`);
+      const card = dlg.querySelector(`.pd-card[data-player="${p}"]`);
+      if (card) card.dataset.connected = s.connected ? '1' : '0';
+      const statusEl = $(`pd-status-${p}`);
+      if (statusEl) statusEl.textContent = labelFor(s);
+      const kick = dlg.querySelector(`[data-pd-kick="${p}"]`);
+      if (kick) kick.hidden = !s.connected;
+    }
+    btn.textContent = active.length ? t('play.phonePadsActive', { players: active.join(' + ') }) : t('play.phonePads');
+    btn.classList.toggle('on', active.length > 0);
+    if (probed) warn(st);
+    if (st.available) renderQrs(padHost, st.loopbackOnly);
   };
   const padHost = createPadHost({
     resume: true,
     onPause,
     onInput: (_p, ts) => { if (host.latency) host.latency.touch(ts); },
-    onStatus: (st) => {
-      const active = [];
-      for (const p of [1, 2]) {
-        const s = st.slots[p];
-        if (s.connected) active.push(`P${p}`);
-        const card = dlg.querySelector(`.pd-card[data-player="${p}"]`);
-        if (card) card.dataset.connected = s.connected ? '1' : '0';
-        const statusEl = $(`pd-status-${p}`);
-        if (statusEl) statusEl.textContent = labelFor(s);
-        const kick = dlg.querySelector(`[data-pd-kick="${p}"]`);
-        if (kick) kick.hidden = !s.connected;
-      }
-      btn.textContent = active.length ? `Phone pads · ${active.join(' + ')}` : 'Phone pads (QR)';
-      btn.classList.toggle('on', active.length > 0);
-      if (probed) warn(st);
-      if (st.available) renderQrs(padHost, st.loopbackOnly);
-    },
+    onStatus: paintPadStatus,
   });
   let probed = false; // the server has been asked: only then is "no server" known
   const begin = async () => {
@@ -1286,10 +1330,9 @@ function wirePhonePads(host, { pagePause = null, pageHeld = () => false, gamePau
     if (copy) {
       copy.addEventListener('click', async () => {
         try {
-          await navigator.clipboard.writeText(padHost.padUrl(p));
-          const old = copy.textContent;
-          copy.textContent = 'Copied!';
-          setTimeout(() => { copy.textContent = old; }, 1200);
+          await navigator.clipboard.writeText(padHost.padUrl(p, getUiLanguage()));
+          copy.textContent = t('play.pdCopied');
+          setTimeout(() => { copy.textContent = t('play.pdCopyLink'); }, 1200);
         } catch { /* clipboard unavailable */ }
       });
     }
@@ -1309,6 +1352,7 @@ function wirePhonePads(host, { pagePause = null, pageHeld = () => false, gamePau
     dlg.addEventListener('pointerdown', (e) => { pressedOut = outside(e); });
     dlg.addEventListener('pointerup', (e) => { if (pressedOut && outside(e)) dlg.close(); });
   }
+  padHost.refreshUi = () => { if (lastPadStatus) paintPadStatus(lastPadStatus); };
   window.mbrPads = padHost;
   return padHost;
 }
@@ -1393,7 +1437,7 @@ async function main() {
   }
   const fail = async (msg, extra = {}) => {
     show('error', msg);
-    status('Error');
+    status(() => t('play.error'), 'err');
     if (cfg.report) await post(`${cfg.report}/__done`, JSON.stringify({ failed: true, message: msg.replace(/<[^>]+>/g, ''), userAgent: navigator.userAgent, ...extra }), 'application/json').catch(() => {});
   };
 
@@ -1401,7 +1445,7 @@ async function main() {
   const mode = params.get('mode') || cfg.mode || (hasJspi ? 'jspi' : 'asyncify');
   const buildName = params.get('build') || cfg.build || `mbr-${mode}`;
   if (mode === 'jspi' && !hasJspi) {
-    await fail('This browser has no WebAssembly stack switching (JSPI). Load the page with <code>?mode=asyncify</code>.');
+    await fail(t('play.errNoJspiHtml'));
     return;
   }
   const buildUrl = new URL(`./build/${buildName}.mjs`, import.meta.url).href;
@@ -1412,7 +1456,7 @@ async function main() {
   buildPromise.catch(() => {});
   wasmPromise.catch(() => {});
 
-  status('Loading game bundle…');
+  status(() => t('play.loadingBundle'), 'load');
   let fs;
   try {
     fs = await mountGameFs({
@@ -1431,11 +1475,11 @@ async function main() {
     });
   } catch (e) {
     if (e && e.code === 'ENOENT') {
-      await fail(`The bundled game files could not be loaded.<br><small>${esc(e.message)}</small><br>Make sure <code>data/bundle-manifest.json</code> and <code>data/</code> are served alongside this page.`);
+      await fail(t('play.errEnoentHtml', { message: esc(e.message) }));
     } else if (e && e.code === 'EBUSY') {
-      await fail('The game files are in use by another tab of this site. Close it and reload.');
+      await fail(t('play.errEbusy'));
     } else {
-      await fail(`The browser's private storage could not be opened: ${esc(e && e.message || e)}`);
+      await fail(t('play.errStorageOpen', { message: esc(e && e.message || e) }));
     }
     return;
   }
@@ -1465,16 +1509,16 @@ async function main() {
     } catch (e) {
       language.error = String(e && e.message || e);
       console.warn(`[play] language: Japanese text was not set up: ${language.error}`);
-      if (!params.get('run')) notices.raise('language', 'Japanese text could not be set up, so the game starts in English.');
+      if (!params.get('run')) notices.raise('language', () => t('play.langFallbackNotice'));
     }
   }
 
-  status(`Loading the game build (${buildName})…`);
+  status(() => t('play.loadingBuild', { name: buildName }), 'load');
   let createMbr;
   try {
     ({ default: createMbr } = await buildPromise);
   } catch (e) {
-    await fail(`The game build <code>build/${esc(buildName)}.mjs</code> was not found.<br><small>${esc(e && e.message || e)}</small>`);
+    await fail(t('play.errBuildMissingHtml', { name: esc(buildName), message: esc(e && e.message || e) }));
     return;
   }
 
@@ -1534,14 +1578,16 @@ async function main() {
   host.pause = createPause(() => host.audio, () => { host.recent.length = 0; });
   const pages = attachControls(host, { unattended, runCfg: cfg });
   let releaseWakeLock = () => {};
+  let mobileUi = null;
+  let padHost = null;
   if (!unattended) {
     if (prefs.mouse) attachMouse($('canvas'));
     attachExtraKeys();
     const touch = attachTouchControls({ onPress: (ts) => host.latency && host.latency.touch(ts) });
     const gamePaused = () => gamePauseState(host);
-    const { pagePause, pageHeld } = wireMobileUi({ touch, pages, fullscreen, pause: host.pause, gamePaused });
-    wireKeyboardPause({ pagePause, pageHeld, gamePaused });
-    wirePhonePads(host, { pagePause, pageHeld, gamePaused });
+    mobileUi = wireMobileUi({ touch, pages, fullscreen, pause: host.pause, gamePaused });
+    wireKeyboardPause({ pagePause: mobileUi.pagePause, pageHeld: mobileUi.pageHeld, gamePaused });
+    padHost = wirePhonePads(host, { pagePause: mobileUi.pagePause, pageHeld: mobileUi.pageHeld, gamePaused });
     releaseWakeLock = setupWakeLock();
     fullscreen.layout();
   }
@@ -1571,6 +1617,19 @@ async function main() {
   });
   host.audio = audio;
   soundSettle = wireSound(audio, !!audioCfg.autostart);
+  if (!unattended) {
+    watchUiLanguage(() => {
+      paintStatus(); // first: the paused state below keeps what the status line says for the resume
+      showKeys();
+      fitBasics();
+      fullscreen.refreshButton();
+      if (mobileUi) mobileUi.refreshLanguage();
+      if (padHost && padHost.refreshUi) padHost.refreshUi();
+      if (host.audio) soundUi(host.audio);
+      if (host.latency) showLatency(host.latency, host.audio);
+      notices.refresh();
+    });
+  }
   const stderr = [];
   let exitCode = null;
   let resolveExit;
@@ -1600,7 +1659,7 @@ async function main() {
   });
   window.addEventListener('unhandledrejection', (e) => thrown(e.reason));
 
-  status('Starting…');
+  status(() => t('play.starting'), 'load');
   holdGameLock();
   let Module;
   try {
@@ -1641,9 +1700,9 @@ async function main() {
   } catch (e) {
     const text = String(e && e.message || e);
     if (/out of memory|allocat|enough memory|memory pages/i.test(text)) {
-      await fail(`The browser could not set aside the memory the game needs (608 MB in one block).<br>Close other tabs and apps, then open this page again in a new tab; on a phone, close the browser completely first.<br><small>${esc(text)}</small>`, { outOfMemory: true });
+      await fail(t('play.errOomHtml', { message: esc(text) }), { outOfMemory: true });
     } else {
-      await fail(`The game build could not be started: ${esc(text)}`);
+      await fail(t('play.errStartFailed', { message: esc(text) }));
     }
     return;
   }
@@ -1733,8 +1792,9 @@ async function main() {
   const quit = !!host.stop && GAME_QUIT.test(host.stop.why);
   if (!unattended && (ok || quit)) showEnding();
   else {
-    status(ok ? `Stopped: ${host.stop ? host.stop.why : 'exit'}` : 'Stopped with an error');
-    if (!ok) show('error', `The game stopped: ${esc(host.stop ? host.stop.why : `exit code ${exitCode}`)}<pre>${esc(stderr.slice(-25).join('\n'))}</pre>`);
+    const why = host.stop ? host.stop.why : 'exit';
+    status(() => (ok ? t('play.stopped', { why }) : t('play.stoppedError')), ok ? 'stop' : 'err');
+    if (!ok) show('error', t('play.errStoppedHtml', { why: esc(host.stop ? host.stop.why : `exit code ${exitCode}`), stderr: esc(stderr.slice(-25).join('\n')) }));
   }
   window.mbrRun = { summary, stderr, host, Module };
 
@@ -1749,11 +1809,11 @@ async function main() {
       await post(`${cfg.report}/out/stderr.txt`, `${stderr.join('\n')}\n`, 'text/plain');
       if (host.frameTimes) await post(`${cfg.report}/out/frametimes.json`, JSON.stringify(host.frameTimes), 'application/json');
       await post(`${cfg.report}/__done`, JSON.stringify(summary), 'application/json');
-      status(`${$('status').textContent} (results sent)`);
+      status(t('play.resultsSent', { status: $('status').textContent }), ok ? 'stop' : 'err');
     } catch (e) {
       show('error', `Sending the results failed: ${esc(e.message)}`);
     }
   }
 }
 
-main().catch((e) => { show('error', `Unexpected error: ${esc(e && e.stack || e)}`); });
+main().catch((e) => { show('error', t('play.errUnexpected', { message: esc(e && e.stack || e) })); });

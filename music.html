@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-i18n-title="title.music">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -60,6 +60,9 @@
   body.mb .extras button { margin: 0; min-width: 8.6em; padding: 4px 10px 5px; font-size: .92rem; }
   .vol { display: flex; align-items: center; gap: 7px; font-size: .9rem; font-style: italic; color: var(--mb-dim); }
   .vol input { width: 96px; }
+  html[lang="ja"] .now-title,
+  html[lang="ja"] .now-from,
+  html[lang="ja"] .vol { font-style: normal; }
   @media (max-width: 820px) {
     .player { grid-template-columns: minmax(0, 1fr) auto; }
     .seek, .extras { grid-column: 1 / -1; }
@@ -72,41 +75,41 @@
 <body class="mb">
 <header>
   <div class="mb-headrow">
-    <h1>Music</h1>
-    <span><a id="back" href="./play.html">Back to the game</a> <button id="close" type="button" class="secondary" hidden>Close</button></span>
+    <h1 data-i18n="music.heading">Music</h1>
+    <span><a id="back" href="./play.html" data-i18n="music.back">Back to the game</a> <button id="close" type="button" class="secondary" data-i18n="common.close" hidden>Close</button></span>
   </div>
-  <p class="lede">Act Cadenza Ver.B's Ogg Vorbis background music, read directly from <code>10.p</code>.<span id="paused-note" hidden> The game is paused until you close this page.</span></p>
+  <p class="lede"><span data-i18n-html="music.ledeHtml">Act Cadenza Ver.B's Ogg Vorbis background music, read directly from <code>10.p</code>.</span><span id="paused-note" data-i18n="music.pausedNote" hidden> The game is paused until you close this page.</span></p>
 </header>
 <main>
   <p id="compat" class="banner warn" hidden></p>
   <p id="message" class="banner error" role="alert" hidden></p>
-  <div id="groups"><p class="muted">Reading the track list…</p></div>
+  <div id="groups"><p class="muted" data-i18n="music.readingList">Reading the track list…</p></div>
 </main>
-<div class="player" id="player" role="region" aria-label="Player">
+<div class="player" id="player" role="region" aria-label="Player" data-i18n-aria="music.playerAria">
   <div class="now">
-    <span class="now-title" id="now-title">No track chosen</span>
-    <span class="now-from" id="now-from">Choose one from the list</span>
+    <span class="now-title" id="now-title" data-i18n="music.noTrack">No track chosen</span>
+    <span class="now-from" id="now-from" data-i18n="music.chooseOne">Choose one from the list</span>
   </div>
   <div class="transport">
-    <button id="prev" type="button" aria-label="Previous track" title="Previous track">
+    <button id="prev" type="button" aria-label="Previous track" title="Previous track" data-i18n-aria="music.prev" data-i18n-title="music.prev">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2h2.2v12H2.5zM14 2.3v11.4L5.6 8z"/></svg>
     </button>
-    <button id="toggle" type="button" aria-label="Play" title="Play (Space)">
+    <button id="toggle" type="button" aria-label="Play" title="Play (Space)" data-i18n-aria="music.play" data-i18n-title="music.playTitle">
       <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.8 14 8 3.5 14.2z"/></svg>
       <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h3.6v12H3zM9.4 2H13v12H9.4z"/></svg>
     </button>
-    <button id="next" type="button" aria-label="Next track" title="Next track">
+    <button id="next" type="button" aria-label="Next track" title="Next track" data-i18n-aria="music.next" data-i18n-title="music.next">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.3 2h2.2v12h-2.2zM2 2.3v11.4L10.4 8z"/></svg>
     </button>
   </div>
   <div class="seek">
     <span id="pos">0:00</span>
-    <input id="seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Position in the track" disabled>
+    <input id="seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Position in the track" data-i18n-aria="music.seekAria" disabled>
     <span id="dur">0:00</span>
   </div>
   <div class="extras">
-    <button id="repeat" type="button" class="secondary">Repeat: all</button>
-    <label class="vol">Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="1"></label>
+    <button id="repeat" type="button" class="secondary" data-i18n="music.repeatAll">Repeat: all</button>
+    <label class="vol"><span data-i18n="music.volume">Volume</span> <input id="volume" type="range" min="0" max="1" step="0.01" value="1"></label>
   </div>
 </div>
 <audio id="audio" preload="auto"></audio>
