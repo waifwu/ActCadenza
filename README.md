@@ -17,12 +17,12 @@ Playable browser port of **MELTY BLOOD Act Cadenza Version B** compiled to WebAs
 | --- | --- | --- |
 | Move | `W` `A` `S` `D` | `T` `F` `G` `H` |
 | Weak / Mid / Strong / Shield (`A` `B` `C` `D`) | `N` `M` `,` `.` | `Z` `X` `C` `V` |
-| Quick Action (`Q`) / Alt Shield (`D alt`) | `J` / `K` | `1` / `2` |
+| Quick Action (`Q`) / `A+D` shortcut (throw) | `J` / `K` | `1` / `2` |
 | Menu confirm / back | `N` or `Enter` / `M` or `Backspace` | — |
 | Pause / Resume | `Esc` (works in all modes, including VS and menus) | — |
 | Full screen | `Alt+Enter` | — |
 
-- **Remapping & Gamepads:** open **Controls** (`controls.html`) to rebind keyboard keys or configure USB/Bluetooth controllers (Gamepad API). In-game controller button mapping is set inside Act Cadenza under *Options → Key Config*.
+- **Remapping & Gamepads:** open **Controls** (`controls.html`) to rebind keyboard keys, assign USB/Bluetooth controllers to players (Gamepad API) and choose which controller button does what (by default buttons 1–8 are A, B, C, D, Q, A+D, A+B and A+B+C, and button 10, Start, is Pause). Act Cadenza's Options screen has no button configuration (the Windows release sets it in its Startup Menu, which this port does not show), so the page rearranges the buttons before the game reads them.
 - **Mouse in menus:** optional and off by default; enable in **Settings → Mouse controls** or with `?mouse=1`.
 
 ## Pages

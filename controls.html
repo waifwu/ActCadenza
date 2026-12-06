@@ -33,6 +33,7 @@
   @keyframes mb-call { 50% { box-shadow: 0 0 0 1px #000, 0 0 12px var(--mb-glow); } }
   @media (prefers-reduced-motion: reduce) { body.mb .bind.capturing { animation: none; box-shadow: 0 0 0 1px #000, 0 0 10px var(--mb-glow); } }
   body.mb button.small { padding: 2px 9px 3px; font-size: .86rem; }
+  body.mb .players h4 { margin: 16px 0 2px; font: italic 600 .98rem/1.3 var(--mb-serif); color: #fff; }
   td.act { white-space: nowrap; width: 7em; font-style: italic; color: var(--mb-dim); vertical-align: middle; }
   td.act .act-in { display: inline-flex; align-items: center; gap: 6px;
     --mb-arr: 12px; --mb-btn: 1.25rem; --mb-btn-fs: .68rem; --mb-plus: .66rem; }
@@ -90,7 +91,8 @@
       <label class="inline"><input type="checkbox" id="stick"> The left stick moves as the d-pad does</label>
       <label class="inline">Dead zone <input type="range" id="deadzone" min="0.1" max="0.9" step="0.05"> <span id="deadzone-v"></span></label>
     </div>
-    <p class="note">Which controller button maps to A, B, C, D, Q and Pause is configured inside Act Cadenza itself under <em>Options → Key Config</em> (saved automatically in <code>cfg.cfg</code>). The game reads the first ten buttons of each controller; the d-pad, hat switch and left stick all drive movement.</p>
+    <p class="note">Under <em>Buttons</em>, click an entry, then press the controller button that should do it (<span class="desk-only"><kbd>Esc</kbd> or a second click cancels</span><span class="phone-only">a second tap cancels</span>). A button that already had a job swaps with it, and <em>Clear</em> leaves the entry without a button. While a button is held, its number (B1, B2, …) shows under the player. The d-pad, hat switch and left stick all drive movement.</p>
+    <p class="note">The defaults are the game's own layout: buttons 1–8 are A, B, C, D, Q, A+D, A+B and A+B+C, and button 10 is Pause. Act Cadenza's Options screen has no button configuration (the Windows release sets it in its Startup Menu, which this port does not show), so the choices here are applied on the game page, before the game reads the controller; the game's own settings file is not changed.</p>
     <details>
       <summary>Settings as text for the native build (<code>MBR_CONTROLS</code>)</summary>
       <pre id="text"></pre>
