@@ -56,9 +56,11 @@
   .pad-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: #f2c46b; box-shadow: 0 0 6px rgb(242 196 107 / .75); }
   .pad-pill[data-state="p2p"] .pad-dot,
   .pad-pill[data-state="lan"] .pad-dot { background: #6ee7a8; box-shadow: 0 0 7px rgb(110 231 168 / .85); }
-  .pad-pill[data-state="relay"] .pad-dot { background: #74b8ff; box-shadow: 0 0 7px rgb(116 184 255 / .8); }
+  .pad-pill[data-state="waiting"] .pad-dot { background: #ffcf5a; box-shadow: 0 0 7px rgb(255 207 90 / .8); }
   .pad-pill[data-state="disconnected"] .pad-dot,
+  .pad-pill[data-state="nodirect"] .pad-dot,
   .pad-pill[data-state="kicked"] .pad-dot,
+  .pad-pill[data-state="replaced"] .pad-dot,
   .pad-pill[data-state="error"] .pad-dot { background: #ff5a6e; box-shadow: 0 0 7px rgb(255 90 110 / .85); }
 
   .pad-btn {

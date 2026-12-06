@@ -38,6 +38,11 @@ const statusEl = $('pad-status');
 const banner = $('pad-banner');
 const bannerText = $('pad-banner-text');
 
+// With no game page in the room the pad waits without sending anything. A reload of the game
+// page is over in a few seconds, so the hint only comes when the wait is longer than that.
+const WAIT_HINT_MS = 6000;
+let waitHint = 0;
+
 const renderState = ({ player, state, rttMs, error }) => {
   document.body.dataset.player = String(player);
   slotBtn.textContent = `P${player}`;
@@ -50,15 +55,30 @@ const renderState = ({ player, state, rttMs, error }) => {
     connecting: 'Connecting…',
     p2p: `Wi-Fi P2P${ms}`,
     lan: `Wi-Fi LAN${ms}`,
-    relay: `Relay${ms}`,
+    waiting: 'Waiting for the game…',
     disconnected: 'Reconnecting…',
+    nodirect: 'No direct link',
     kicked: 'Disconnected',
+    replaced: `P${player} taken`,
     error: 'Offline',
   };
   statusEl.textContent = labels[state] || state;
-  if (state === 'error' || state === 'kicked') {
-    bannerText.textContent = error || (state === 'kicked' ? 'Disconnected by the host computer.' : 'Could not connect.');
+  if (state !== 'waiting') { clearTimeout(waitHint); waitHint = 0; }
+  if (state === 'error' || state === 'kicked' || state === 'replaced' || state === 'nodirect') {
+    bannerText.textContent = error || (state === 'kicked' ? 'Disconnected by the host computer.'
+      : state === 'replaced' ? `Another phone is Player ${player} now. Retry takes it back, or switch player at the top.`
+        : state === 'nodirect' ? "Couldn't connect directly. Check that both devices are on the same Wi-Fi."
+          : 'Could not connect.');
     banner.hidden = false;
+  } else if (state === 'waiting') {
+    if (!waitHint && banner.hidden) {
+      waitHint = setTimeout(() => {
+        waitHint = 0;
+        if (pill.dataset.state !== 'waiting') return;
+        bannerText.textContent = 'The game page is not in this room. Open or reload the game on the computer; if it shows a new code, scan it again.';
+        banner.hidden = false;
+      }, WAIT_HINT_MS);
+    }
   } else {
     banner.hidden = true;
   }

@@ -1174,32 +1174,63 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
   return { pagePause, pageHeld: () => pageHolds };
 }
 
-function wirePhonePads(host) {
+const PAD_WARN_NO_SERVER = 'Phone controller pairing needs either the Cloudflare Workers deployment or the local LAN server (serve.mjs). Plain static hosting has no WebSocket signaling endpoint.';
+const PAD_WARN_LOOPBACK = 'This server only answers this computer, so a phone cannot open these codes. Stop it and start it again with: node serve.mjs --host 0.0.0.0';
+const PAD_WARN_LOST = 'The connection for phone pads was lost and this page has stopped trying. Close this and open Phone pads again to retry.';
+const PAD_WARN_REPLACED = 'Another tab of the game took over these phone pads. Press New code to pair phones with this tab.';
+
+function wirePhonePads(host, { pagePause = null, pageHeld = () => false, gamePaused = () => null } = {}) {
   const btn = $('phone-pads');
   const dlg = $('pad-dialog');
   if (!btn || !dlg) return null;
   const roomEl = $('pd-room');
   const warnEl = $('pd-warn');
   let lastQrKey = '';
-  const renderQrs = (padHost) => {
-    const key = `${padHost.room}|${padHost.padUrl(1)}`;
+  const renderQrs = (padHost, loopbackOnly = false) => {
+    const key = `${padHost.room}|${padHost.padUrl(1)}|${loopbackOnly}`;
     if (key === lastQrKey) return;
     lastQrKey = key;
-    roomEl.textContent = padHost.room;
+    // the start of the code, as a name for the room: nobody types it (it is in the QR codes)
+    roomEl.textContent = padHost.room.slice(0, 6);
+    roomEl.title = `Room ${padHost.room}`;
     for (const p of [1, 2]) {
       const url = padHost.padUrl(p);
       const box = $(`pd-qr-${p}`);
-      if (box) box.innerHTML = qrSvg(url, { label: `QR code for Player ${p} phone controller` });
+      // no code that no phone could open: the warning says how to start the server instead
+      if (box) box.innerHTML = loopbackOnly ? '' : qrSvg(url, { label: `QR code for Player ${p} phone controller` });
     }
   };
+  const warn = (st) => {
+    const text = st.replaced ? PAD_WARN_REPLACED
+      : st.lost ? PAD_WARN_LOST
+        : !st.available ? PAD_WARN_NO_SERVER
+          : st.loopbackOnly ? PAD_WARN_LOOPBACK : '';
+    warnEl.textContent = text;
+    warnEl.hidden = !text;
+  };
+  // A pad's Pause, as the keyboard's (wireKeyboardPause): it resumes a game the page holds;
+  // otherwise the game gets its Pause key, and if it has no pause of its own just now (menus,
+  // character select) the page holds the game instead.
+  let pauseCheck = 0;
+  const onPause = () => {
+    if (!pagePause || document.body.classList.contains('ended')) return false;
+    clearTimeout(pauseCheck);
+    if (pageHeld()) { pagePause(false); return true; }
+    if (document.querySelector('dialog[open]')) return false;
+    if (gamePaused() !== false) return false;
+    pauseCheck = setTimeout(() => {
+      if (gamePaused() === false && !pageHeld() && !document.querySelector('dialog[open]')) pagePause(true);
+    }, PAUSE_CHECK_MS);
+    return false;
+  };
   const labelFor = (s) => {
-    if (!s.connected) return 'Waiting…';
+    if (!s.connected) return s.pending ? 'Connecting…' : 'Waiting…';
     const ms = Number.isFinite(s.rttMs) ? ` · ${s.rttMs} ms` : '';
-    if (s.transport === 'p2p') return `Wi-Fi P2P${ms}`;
-    if (s.transport === 'lan') return `Wi-Fi LAN${ms}`;
-    return `Relay${ms}`;
+    return s.transport === 'lan' ? `Wi-Fi LAN${ms}` : `Wi-Fi P2P${ms}`;
   };
   const padHost = createPadHost({
+    resume: true,
+    onPause,
     onInput: (_p, ts) => { if (host.latency) host.latency.touch(ts); },
     onStatus: (st) => {
       const active = [];
@@ -1215,31 +1246,30 @@ function wirePhonePads(host) {
       }
       btn.textContent = active.length ? `Phone pads · ${active.join(' + ')}` : 'Phone pads (QR)';
       btn.classList.toggle('on', active.length > 0);
-      if (!st.available && st.running === false && dlg.open) {
-        warnEl.textContent = 'Phone controller pairing needs either the Cloudflare Workers deployment or the local LAN server (serve.mjs). Plain static hosting has no WebSocket signaling endpoint.';
-        warnEl.hidden = false;
-      } else {
-        warnEl.hidden = true;
-      }
-      if (st.available) renderQrs(padHost);
+      if (probed) warn(st);
+      if (st.available) renderQrs(padHost, st.loopbackOnly);
     },
   });
-  const open = async () => {
+  let probed = false; // the server has been asked: only then is "no server" known
+  const begin = async () => {
     host.remotePadActive = true;
     if (host.refreshControls) host.refreshControls();
     const res = await padHost.start();
-    renderQrs(padHost);
-    if (!res.available) {
-      warnEl.textContent = 'Phone controller pairing needs either the Cloudflare Workers deployment or the local LAN server (serve.mjs). Plain static hosting has no WebSocket signaling endpoint.';
-      warnEl.hidden = false;
-    } else {
-      warnEl.hidden = true;
-    }
+    probed = true;
+    renderQrs(padHost, !!res.loopbackOnly);
+    return res;
+  };
+  const open = async () => {
+    const res = await begin();
+    warn({ available: res.available, loopbackOnly: res.loopbackOnly, replaced: false });
     if (!dlg.open) dlg.showModal();
   };
   btn.addEventListener('click', open);
+  // After a reload of this tab the room code is the same (lib/remote-pad.js): the phones that
+  // were paired are waiting in it, and get the game page back without a new scan.
+  if (padHost.shouldResume) begin().catch(() => {});
   $('pd-close').addEventListener('click', () => dlg.close());
-  $('pd-new-room').addEventListener('click', () => { padHost.newRoom(); renderQrs(padHost); });
+  $('pd-new-room').addEventListener('click', () => { padHost.newRoom(); });
   for (const p of [1, 2]) {
     const copy = dlg.querySelector(`[data-pd-copy="${p}"]`);
     if (copy) {
@@ -1482,7 +1512,7 @@ async function main() {
     const gamePaused = () => gamePauseState(host);
     const { pagePause, pageHeld } = wireMobileUi({ touch, pages, fullscreen, pause: host.pause, gamePaused });
     wireKeyboardPause({ pagePause, pageHeld, gamePaused });
-    wirePhonePads(host);
+    wirePhonePads(host, { pagePause, pageHeld, gamePaused });
     releaseWakeLock = setupWakeLock();
     fullscreen.layout();
   }
