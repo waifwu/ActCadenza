@@ -385,7 +385,11 @@
     top: calc(max(6px, env(safe-area-inset-top)) + 46px); z-index: 16;
     width: min(var(--gutter-l, 146px), 148px); pointer-events: auto;
     transform-origin: top left;
-    transform: translate3d(var(--tc-sx, 0px), var(--tc-sy, 0px), 0) scale(min(1, var(--tc-max-l, 1))); }
+    transform: translate3d(var(--tc-sx, 0px), var(--tc-sy, 0px), 0) scale(var(--tc-sp-fit, 1)); }
+  /* The room beside the picture is too narrow for the three buttons in a row
+     (lib/touch-controls.js, fitSpecials): two rows, or the whole strip made smaller. */
+  body.mobile.mobile-landscape #touch-layer[data-specials-fit="wrap"] .tc-specials { flex-wrap: wrap; }
+  body.mobile.mobile-landscape #touch-layer[data-specials-fit="shrink"] .tc-specials { width: max-content; }
   body.mobile.mobile-landscape #touch-layer[data-shoulders="on"] .tc-specials {
     top: calc(max(6px, env(safe-area-inset-top)) + 92px); }
   body.mobile.mobile-landscape.mobile-tight-gutter .tc-specials {
