@@ -29,7 +29,7 @@ import { createAudioOutput } from './lib/audio.js';
 import { attachControls } from './lib/controls-host.js';
 import { createPause } from './lib/pause.js';
 import { setupFullscreen, fullscreenAvailable } from './lib/fullscreen.js';
-import { attachTouchControls, isPhoneLike } from './lib/touch-controls.js';
+import { attachTouchControls, attachZoomGuard, isPhoneLike } from './lib/touch-controls.js';
 import { createPadHost } from './lib/remote-pad.js';
 import { qrSvg } from './lib/qr.js';
 import { parseAppCfg } from './lib/appcfg.js';
@@ -368,6 +368,7 @@ function layoutCanvas() {
       const tl = $('touch-layer');
       const tcLayout = (tl && tl.dataset.layout) || 'arc';
       const hasSpark = ((tl && tl.dataset.macros) || 'all') === 'all';
+      const hasShoulders = ((tl && tl.dataset.shoulders) || 'off') === 'on';
       const btnPx = tcLayout === 'arc'
         ? Math.min(58, Math.max(48, vmin * 0.134))
         : Math.min(52, Math.max(44, vmin * 0.118));
@@ -377,7 +378,7 @@ function layoutCanvas() {
       const clusterH = tcLayout === 'arc'
         ? Math.ceil(btnPx * 3 + 32 + (hasSpark ? 50 : 0))
         : Math.ceil(btnPx * 2 + 24 + (hasSpark ? 50 : 0));
-      const availClusterH = Math.max(120, vh - 54 - Math.max(10, safe.bottom));
+      const availClusterH = Math.max(120, vh - (hasShoulders ? 102 : 54) - Math.max(10, safe.bottom));
       const fitRH = availClusterH / clusterH;
       const FIT_MIN = 0.75;
       const fitL = gutterL / dpadPx, fitR = Math.min(gutterR / clusterPx, fitRH);
@@ -711,6 +712,7 @@ function makeHost(fs, cfg) {
     recent: [],
     onFrame(frame, presented, t, shown = t) {
       host.frames = frame;
+      if (host.touchFrame) host.touchFrame(frame); // SP / EX / AD motions are counted in game frames
       if (host.frameTimes) host.frameTimes.push(frame, presented, t);
       if (host.latency) host.latency.frame(presented, t, shown);
       const r = host.recent;
@@ -905,6 +907,18 @@ function gamePauseState(host) {
   return h[GAME_PAUSE_FLAG] === 1;
 }
 
+// Act Cadenza player structs: P1 at 0x7ad8f4 (active 0x7ad8f0), P2 at 0x7b02d8 (active 0x7b02d4),
+// stride 0x29e4. Byte +0x2ac is the character's facing used by physics & command motions (0 = right, 1 = left).
+const PLAYER_ACTIVE = [0, 0x7ad8f0, 0x7b02d4];
+const PLAYER_FACING = [0, 0x7adba0, 0x7b0584];
+function gamePlayerFacing(host, player = 1) {
+  const h = host.heap;
+  const act = PLAYER_ACTIVE[player], fac = PLAYER_FACING[player];
+  if (!h || !act || h.length <= fac || !h[act]) return null;
+  const v = h[fac];
+  return v === 0 ? 'right' : (v === 1 ? 'left' : null);
+}
+
 const PAUSE_CHECK_MS = 250;
 
 function wireKeyboardPause({ pagePause, pageHeld, gamePaused }) {
@@ -1015,6 +1029,7 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
   };
   const openDrawer = () => {
     if (!drawer || drawer.open) return;
+    if (touch.isEditing()) touch.setEditMode(false);
     drawer.classList.remove('closing');
     touch.releaseAll();
     window.dispatchEvent(new Event('blur'));
@@ -1086,8 +1101,8 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
   const tryEnterLandscapeFs = (e) => {
     if (!allowAutoFs || userDeclinedFs || !document.body.classList.contains('mobile-landscape')) return;
     if (!fullscreenAvailable($('stage')) || isInFullscreen()) return;
-    if ((drawer && drawer.open) || document.querySelector('dialog.page-overlay[open]')) return;
-    if (e && e.target && e.target.closest && e.target.closest('#mob-menu-btn, #mobile-drawer')) return;
+    if (touch.isEditing() || (drawer && drawer.open) || document.querySelector('dialog.page-overlay[open]')) return;
+    if (e && e.target && e.target.closest && e.target.closest('#mob-menu-btn, #mobile-drawer, .tc-edit-bar')) return;
     autoLandscapeFs = true;
     fullscreen.enter();
   };
@@ -1150,7 +1165,10 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
   const modeBtns = drawer ? [...drawer.querySelectorAll('[data-tc-mode]')] : [];
   const layoutBtns = drawer ? [...drawer.querySelectorAll('[data-tc-layout]')] : [];
   const macroBtns = drawer ? [...drawer.querySelectorAll('[data-tc-macros]')] : [];
+  const specialsBtns = drawer ? [...drawer.querySelectorAll('[data-tc-specials]')] : [];
+  const shoulderBtns = drawer ? [...drawer.querySelectorAll('[data-tc-shoulders]')] : [];
   const visBtns = drawer ? [...drawer.querySelectorAll('[data-tc-vis]')] : [];
+  const adjustBtn = $('md-tc-adjust');
   const scaleEl = $('md-tc-scale');
   const opacityEl = $('md-tc-opacity');
   const hapRow = $('md-tc-haptics-row');
@@ -1160,25 +1178,39 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
   for (const b of modeBtns) b.addEventListener('click', () => touch.setPrefs({ mode: b.dataset.tcMode }));
   for (const b of layoutBtns) b.addEventListener('click', () => touch.setPrefs({ layout: b.dataset.tcLayout }));
   for (const b of macroBtns) b.addEventListener('click', () => touch.setPrefs({ macros: b.dataset.tcMacros }));
+  for (const b of specialsBtns) b.addEventListener('click', () => touch.setPrefs({ specials: b.dataset.tcSpecials }));
+  for (const b of shoulderBtns) b.addEventListener('click', () => touch.setPrefs({ shoulders: b.dataset.tcShoulders }));
   for (const b of visBtns) b.addEventListener('click', () => touch.setPrefs({ visibility: b.dataset.tcVis }));
+  if (adjustBtn) {
+    adjustBtn.addEventListener('click', () => {
+      closeDrawer(true);
+      touch.setEditMode(true);
+    });
+  }
   if (scaleEl) scaleEl.addEventListener('input', () => touch.setPrefs({ scale: Number(scaleEl.value) }));
   if (opacityEl) opacityEl.addEventListener('input', () => touch.setPrefs({ opacity: Number(opacityEl.value) }));
   if (hapEl) hapEl.addEventListener('change', () => touch.setPrefs({ haptics: hapEl.checked }));
   if (hapRow && !touch.canVibrate) hapRow.hidden = true;
 
-  let lastLayout = '', lastMacros = '';
-  touch.onChange((p, { hasGamepad }) => {
+  let lastLayout = '', lastMacros = '', lastShoulders = '', lastSpecials = '';
+  touch.onChange((p, { hasGamepad, hidden }) => {
+    // nothing to arrange while the on-screen pad is off (or put away for a controller)
+    if (adjustBtn) adjustBtn.disabled = !!hidden;
     for (const b of modeBtns) b.setAttribute('aria-pressed', String(b.dataset.tcMode === p.mode));
     for (const b of layoutBtns) b.setAttribute('aria-pressed', String(b.dataset.tcLayout === p.layout));
     for (const b of macroBtns) b.setAttribute('aria-pressed', String(b.dataset.tcMacros === p.macros));
+    for (const b of specialsBtns) b.setAttribute('aria-pressed', String(b.dataset.tcSpecials === p.specials));
+    for (const b of shoulderBtns) b.setAttribute('aria-pressed', String(b.dataset.tcShoulders === p.shoulders));
     for (const b of visBtns) b.setAttribute('aria-pressed', String(b.dataset.tcVis === p.visibility));
     if (scaleEl) scaleEl.value = String(p.scale);
     if (opacityEl) opacityEl.value = String(p.opacity);
     if (hapEl) hapEl.checked = !!p.haptics;
     if (padNote) padNote.hidden = !(hasGamepad && p.visibility === 'auto');
-    if (p.layout !== lastLayout || p.macros !== lastMacros) {
+    if (p.layout !== lastLayout || p.macros !== lastMacros || p.shoulders !== lastShoulders || p.specials !== lastSpecials) {
       lastLayout = p.layout;
       lastMacros = p.macros;
+      lastShoulders = p.shoulders;
+      lastSpecials = p.specials;
       fullscreen.layout();
     }
   });
@@ -1223,6 +1255,7 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
   // what this part of the page had put over them goes back on.
   const refreshLanguage = () => {
     syncFullscreenBtn();
+    touch.refreshLanguage();
     if (pauseBtn && pageHolds) paintPause(true);
     const md = $('md-status');
     if (drawerHolds && md && /\bfps\b/.test(md.textContent)) md.textContent = t('play.paused');
@@ -1583,7 +1616,27 @@ async function main() {
   if (!unattended) {
     if (prefs.mouse) attachMouse($('canvas'));
     attachExtraKeys();
-    const touch = attachTouchControls({ onPress: (ts) => host.latency && host.latency.touch(ts) });
+    let editHolds = false;
+    const touch = attachTouchControls({
+      onPress: (ts) => host.latency && host.latency.touch(ts),
+      enableModernSpecials: true,
+      getFacing: () => gamePlayerFacing(host, 1),
+      onEditChange: (editing) => {
+        if (!host.pause || editing === editHolds) return;
+        editHolds = editing;
+        if (editing) host.pause.hold();
+        else host.pause.release();
+      },
+    });
+    window.mbrTouch = touch;
+    host.touchFrame = touch.gameFrame;
+    attachZoomGuard({
+      noteEl: $('zoom-note'),
+      ownSelector: '.tc-zone, .tc-specials, .tc-shoulders, #mob-pause',
+      enabled: () => document.body.classList.contains('mobile'),
+      active: () => !document.querySelector('dialog[open]') && !touch.isEditing(),
+      onZoom: () => touch.releaseAll(),
+    });
     const gamePaused = () => gamePauseState(host);
     mobileUi = wireMobileUi({ touch, pages, fullscreen, pause: host.pause, gamePaused });
     wireKeyboardPause({ pagePause: mobileUi.pagePause, pageHeld: mobileUi.pageHeld, gamePaused });

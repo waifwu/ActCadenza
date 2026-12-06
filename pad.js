@@ -2,7 +2,7 @@
 // Pairs with a desktop game tab via QR code (#room=CODE&p=1|2) and streams 10-bit controller
 // state directly over local Wi-Fi (WebRTC UDP on Cloudflare, or LAN WebSocket on serve.mjs).
 
-import { attachTouchControls } from './lib/touch-controls.js';
+import { attachTouchControls, attachZoomGuard } from './lib/touch-controls.js';
 import { createPadClient, cleanRoomCode, PAD_BIT } from './lib/remote-pad.js';
 import { saveLanguage } from './lib/settings-store.js';
 import { applyI18n, getUiLanguage, resolveUiLanguage, t } from './lib/i18n.js';
@@ -33,51 +33,6 @@ function setupWakeLock() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') acquire(); });
   window.addEventListener('pointerdown', acquire, { capture: true, passive: true });
   acquire();
-}
-
-// The viewport line asks for no zooming, but Safari lets people zoom every page, and the
-// touch-action rules alone have not kept it out. So: a touch on the parts of the controller
-// that work by pointer events is claimed outright (they need no click, and a claimed touch
-// cannot start a double-tap or a pinch), two fingers moving are refused, and so is Safari's
-// own pinch event. If the page is zoomed in anyway, all of that steps aside (and the page says
-// so) until it is back to normal size: what keeps a pinch out would also keep the way back out.
-function setupZoomGuard(releaseAll) {
-  const vv = window.visualViewport;
-  const note = $('pad-zoom-note');
-  const root = document.documentElement;
-  let zoomed = false;
-  const sync = () => {
-    const now = !!vv && vv.scale > 1.03;
-    // the note stays in view, at reading size, whatever the zoom
-    if (now) note.style.transform = `translate(${vv.offsetLeft}px, ${vv.offsetTop}px) scale(${1 / vv.scale})`;
-    else note.style.transform = '';
-    if (now === zoomed) return;
-    zoomed = now;
-    root.classList.toggle('pad-zoomed', zoomed);
-    note.hidden = !zoomed;
-    if (zoomed) releaseAll();
-  };
-  if (vv) {
-    vv.addEventListener('resize', sync);
-    vv.addEventListener('scroll', sync);
-  }
-  window.addEventListener('pageshow', sync);
-
-  const ownTouch = (t) => {
-    const el = t instanceof Element ? t : t && t.parentElement;
-    return !!el && !!el.closest('.tc-zone, .sp-btn, .sp-face-btn, .sp-str, #pad-pause');
-  };
-  const opts = { capture: true, passive: false };
-  document.addEventListener('touchstart', (e) => {
-    if (!zoomed && e.cancelable && ownTouch(e.target)) e.preventDefault();
-  }, opts);
-  document.addEventListener('touchmove', (e) => {
-    if (!zoomed && e.cancelable && e.touches.length > 1) e.preventDefault();
-  }, opts);
-  for (const type of ['gesturestart', 'gesturechange']) {
-    document.addEventListener(type, (e) => { if (!zoomed && e.cancelable) e.preventDefault(); }, opts);
-  }
-  sync();
 }
 
 function makeArrow(deg) {
@@ -346,6 +301,7 @@ touch = attachTouchControls({
     touchMask = mask;
     syncMask();
   },
+  offsetsKey: 'padOffsets', // this page's own positions: the game page's screen is laid out differently
 });
 
 // Keep phone pad always visible in standalone controller mode even if a Bluetooth pad is paired.
@@ -668,6 +624,7 @@ for (const b of document.querySelectorAll('[data-pad-player]')) {
 
 // Controller options dialog (follows native <dialog> + closedby="any" + Safari fallback)
 $('pad-opts-btn').addEventListener('click', () => {
+  if (touch.isEditing()) touch.setEditMode(false);
   touch.releaseAll();
   specials.releaseAll();
   dlg.showModal();
@@ -689,6 +646,7 @@ const syncPadLang = (lang) => {
   applyI18n(document, lang);
   for (const b of langBtns) b.setAttribute('aria-pressed', String(b.dataset.padLang === lang));
   syncFsBtn();
+  if (touch) touch.refreshLanguage();
   if (specials) specials.refreshLabels();
   if (lastState) renderState(lastState);
 };
@@ -706,6 +664,8 @@ syncPadLang(getUiLanguage());
 const modeBtns = [...dlg.querySelectorAll('[data-tc-mode]')];
 const layoutBtns = [...dlg.querySelectorAll('[data-tc-layout]')];
 const macroBtns = [...dlg.querySelectorAll('[data-tc-macros]')];
+const shoulderBtns = [...dlg.querySelectorAll('[data-tc-shoulders]')];
+const adjustBtn = $('ps-adjust');
 const scaleEl = $('ps-scale');
 const hapEl = $('ps-haptics');
 if (!touch.canVibrate) $('ps-haptics-row').hidden = true;
@@ -713,6 +673,14 @@ if (!touch.canVibrate) $('ps-haptics-row').hidden = true;
 for (const b of modeBtns) b.addEventListener('click', () => touch.setPrefs({ mode: b.dataset.tcMode }));
 for (const b of layoutBtns) b.addEventListener('click', () => touch.setPrefs({ layout: b.dataset.tcLayout }));
 for (const b of macroBtns) b.addEventListener('click', () => touch.setPrefs({ macros: b.dataset.tcMacros }));
+for (const b of shoulderBtns) b.addEventListener('click', () => touch.setPrefs({ shoulders: b.dataset.tcShoulders }));
+if (adjustBtn) {
+  adjustBtn.addEventListener('click', () => {
+    dlg.close();
+    specials.releaseAll();
+    touch.setEditMode(true);
+  });
+}
 scaleEl.addEventListener('input', () => touch.setPrefs({ scale: Number(scaleEl.value) }));
 hapEl.addEventListener('change', () => touch.setPrefs({ haptics: hapEl.checked }));
 
@@ -720,10 +688,16 @@ touch.onChange((p) => {
   for (const b of modeBtns) b.setAttribute('aria-pressed', String(b.dataset.tcMode === p.mode));
   for (const b of layoutBtns) b.setAttribute('aria-pressed', String(b.dataset.tcLayout === p.layout));
   for (const b of macroBtns) b.setAttribute('aria-pressed', String(b.dataset.tcMacros === p.macros));
+  for (const b of shoulderBtns) b.setAttribute('aria-pressed', String(b.dataset.tcShoulders === p.shoulders));
   scaleEl.value = String(p.scale);
   hapEl.checked = !!p.haptics;
 });
 
 setupWakeLock();
-setupZoomGuard(() => { touch.releaseAll(); specials.releaseAll(); });
+attachZoomGuard({
+  noteEl: $('pad-zoom-note'),
+  ownSelector: '.tc-zone, .tc-shoulders, .sp-btn, .sp-face-btn, .sp-str, #pad-pause',
+  active: () => !dlg.open && !touch.isEditing(),
+  onZoom: () => { touch.releaseAll(); specials.releaseAll(); },
+});
 window.mbPad = { client, touch, specials };

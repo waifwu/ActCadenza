@@ -232,3 +232,214 @@ html[lang="ja"] .mb-tag,
 html[lang="ja"] .mb-conj {
   font-style: normal;
 }
+
+/* ---- Screen-reader only live region */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* ---- Shared touch-control upgrades (8-Btn pad, Modern SP/EX/AD, L/R shoulders, layout editor, zoom guard) */
+#touch-layer[data-mode="dpad"] .tc-8pad,
+#touch-layer[data-mode="stick"] .tc-8pad,
+#touch-layer[data-mode="8btn"] .tc-dpad,
+#touch-layer[data-mode="8btn"] .tc-stick-base { display: none; }
+#touch-layer[data-specials="off"] .tc-specials { display: none; }
+#touch-layer[data-shoulders="off"] .tc-shoulders { display: none; }
+
+/* 8-Button directional pad: 3x3 tactile keys with recessed jump row and slide-through */
+.tc-8pad {
+  position: relative; width: var(--dpad, 136px); height: var(--dpad, 136px); flex: none;
+  will-change: transform;
+}
+.tc-8pad-grid {
+  display: grid; width: 100%; height: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: 0.78fr 1.12fr 1.1fr;
+  gap: 5px; padding: 4px; border-radius: 14px;
+  background: radial-gradient(circle at 50% 55%, rgb(14 32 70 / .72), rgb(4 9 22 / .92) 100%);
+  border: 1.5px solid rgb(228 238 252 / .42);
+  box-shadow: 0 0 0 1px #000, inset 0 0 14px rgb(0 0 0 / .65), 0 8px 22px rgb(0 0 0 / .55);
+}
+.tc-8key {
+  position: relative; display: grid; place-items: center; border-radius: 8px;
+  background: linear-gradient(180deg, rgb(22 50 108 / .88), rgb(8 19 46 / .95));
+  border: 1.5px solid rgb(198 220 255 / .5);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgb(255 255 255 / .18);
+  color: rgb(228 238 252 / .82); --mb-arr: 15px; transition: transform .05s;
+}
+.tc-8key > * { grid-area: 1 / 1; }
+.tc-8key .tc-8-lit {
+  color: #fff; filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 7px var(--mb-glow)) drop-shadow(0 0 2px #fff);
+  opacity: 0; transition: opacity .05s; will-change: opacity; pointer-events: none;
+}
+.tc-8key::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgb(64 134 252 / .5), rgb(28 84 210 / .55));
+  box-shadow: 0 0 0 1.5px #fff, 0 0 14px rgb(80 156 255 / .6);
+  opacity: 0; transition: opacity .05s; will-change: opacity;
+}
+.tc-8key.tc-8-jump {
+  background: linear-gradient(180deg, rgb(14 30 68 / .76), rgb(6 14 34 / .9));
+  border-color: rgb(164 196 244 / .36);
+  color: rgb(196 216 248 / .62); --mb-arr: 13px;
+}
+.tc-8key.tc-8-diag {
+  background: linear-gradient(180deg, rgb(18 44 96 / .84), rgb(7 17 42 / .94));
+  border-color: rgb(172 206 252 / .44); --mb-arr: 13px;
+}
+.tc-8key.tc-8-c {
+  background: radial-gradient(circle, rgb(12 26 58 / .75), rgb(5 11 26 / .92));
+  border-color: rgb(228 238 252 / .2); box-shadow: inset 0 1px 5px rgb(0 0 0 / .7);
+}
+.tc-8-dot { width: 8px; height: 8px; border-radius: 50%; background: rgb(180 208 248 / .34); border: 1px solid rgb(0 0 0 / .6); }
+.tc-8key.active { transform: scale(.93); }
+.tc-8key.active::after, .tc-8key.active .tc-8-lit { opacity: 1; }
+
+/* Optional L/R Shoulder triggers (L: A+B Dash, R: D Shield) */
+.tc-shoulders { pointer-events: none; }
+.tc-shoulder {
+  pointer-events: auto; position: relative; isolation: isolate;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-block-size: 40px; min-inline-size: 72px; padding: 5px 12px; margin: 0; border-radius: 10px;
+  cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none;
+  color: #fff; font: 700 .78rem/1 var(--mb-sans); letter-spacing: .06em;
+  background: linear-gradient(180deg, rgb(22 52 108 / .86), rgb(7 16 38 / .94));
+  border: 1.5px solid rgb(168 214 255 / .72);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgb(255 255 255 / .2), 0 4px 12px rgb(0 0 0 / .5);
+  text-shadow: 0 1px 0 #000; transition: transform .05s;
+}
+.tc-shoulder-l {
+  background: linear-gradient(180deg, rgb(18 82 118 / .88), rgb(6 26 46 / .95));
+  border-color: rgb(134 232 248 / .78);
+}
+.tc-shoulder-r {
+  background: linear-gradient(180deg, rgb(30 74 166 / .88), rgb(10 24 66 / .95));
+  border-color: rgb(154 200 255 / .78);
+}
+.tc-shoulder::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgb(80 170 255 / .9), rgb(34 102 224 / .92));
+  box-shadow: 0 0 0 1.5px #fff, 0 0 16px rgb(80 176 255 / .6);
+  opacity: 0; transition: opacity .05s; will-change: opacity;
+}
+.tc-shoulder.active { transform: scale(.94); }
+.tc-shoulder.active::after { opacity: 1; }
+.tc-sh-tag {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px;
+  border-radius: 5px; background: rgb(0 0 0 / .42); border: 1px solid rgb(255 255 255 / .34);
+  font-size: .72rem; color: #fff;
+}
+.tc-sh-sub { font-size: .74rem; color: #dff3ff; letter-spacing: .04em; }
+
+/* Modern Simple Special bar (SP / EX / AD + auto-facing indicator) */
+.tc-specials {
+  position: relative; display: flex; align-items: center; gap: 4px; padding: 4px 5px;
+  border-radius: 11px; touch-action: none; -webkit-user-select: none; user-select: none;
+  background: linear-gradient(180deg, rgb(10 22 50 / .84), rgb(4 10 24 / .92));
+  border: 1.5px solid rgb(206 226 255 / .42);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgb(255 255 255 / .12), 0 6px 18px rgb(0 0 0 / .5);
+  will-change: transform;
+}
+.tc-sp-facing {
+  flex: none; display: inline-grid; place-items: center; width: 16px; height: 24px;
+  color: #9ec8ff; --mb-arr: 11px; transition: transform .12s ease-out;
+}
+.tc-sp-facing[data-facing="left"] { transform: scaleX(-1); }
+.tc-sp-btn {
+  position: relative; isolation: isolate; flex: 1 1 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-block-size: 38px; min-inline-size: 36px; padding: 4px 6px; margin: 0; border-radius: 8px;
+  cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none;
+  font: 700 .78rem/1 var(--mb-sans); letter-spacing: .06em; color: #fff; text-shadow: 0 1px 0 #000;
+  border: 1.5px solid rgb(188 214 252 / .62); box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgb(255 255 255 / .22);
+  transition: transform .05s;
+}
+.tc-sp-b { background: linear-gradient(180deg, #2764d8, #102c72); border-color: #9dc5ff; }
+.tc-sp-ex { background: linear-gradient(180deg, #cf8316, #703d07); border-color: #ffdb8a; color: #fff8e2; }
+.tc-sp-ad { background: linear-gradient(135deg, #c6284d, #681434 55%, #b87314); border-color: #ffe09a; color: #fff5d6; }
+.tc-sp-btn::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: rgb(255 255 255 / .28); box-shadow: 0 0 0 1.5px #fff, 0 0 14px rgb(255 224 140 / .6);
+  opacity: 0; transition: opacity .05s; will-change: opacity;
+}
+.tc-sp-btn.active { transform: scale(.92); }
+.tc-sp-btn.active::after { opacity: 1; }
+
+/* Interactive Draggable Layout Editor */
+#touch-layer.tc-editing { z-index: 60 !important; }
+/* The SP / EX / AD strip starts close under the top edge, where the editor's bar is: it is kept
+   in front of the bar, or the part to take hold of would be behind it. */
+#touch-layer.tc-editing .tc-specials { z-index: 61 !important; }
+body.tc-editing-layout #mobile-hud,
+body.tc-editing-layout .pad-hud { visibility: hidden; pointer-events: none; }
+.tc-drag-handle {
+  position: absolute; inset: -6px; z-index: 25; margin: 0; padding: 0;
+  display: grid; place-items: center; border-radius: 16px;
+  background: rgb(16 42 96 / .42); border: 2px dashed rgb(255 218 128 / .82);
+  box-shadow: 0 0 0 1px #000, 0 0 18px rgb(255 204 102 / .28);
+  cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none;
+  color: #fff3d2;
+}
+.tc-drag-handle[hidden] { display: none; }
+.tc-drag-handle.selected, .tc-drag-handle:focus-visible {
+  outline: none; border-style: solid; border-color: #ffe08a;
+  background: rgb(32 76 164 / .48); box-shadow: 0 0 0 2px #000, 0 0 22px rgb(255 210 102 / .5);
+}
+.tc-drag-handle.dragging { cursor: grabbing; background: rgb(42 96 204 / .55); }
+.tc-drag-badge {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: rgb(6 14 34 / .9); border: 1.5px solid #ffe08a; box-shadow: 0 2px 10px rgb(0 0 0 / .7);
+  font-size: 1rem; line-height: 1; pointer-events: none;
+}
+
+.tc-edit-bar {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 60; pointer-events: auto;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;
+  padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(180deg, rgb(12 26 58 / .96), rgb(5 12 28 / .94));
+  border-bottom: 2px solid #ffd882; box-shadow: 0 6px 24px rgb(0 0 0 / .75);
+}
+.tc-edit-bar[hidden] { display: none; }
+.tc-edit-title {
+  font: italic 600 .9rem/1.2 var(--mb-serif); color: #fff4d8; min-inline-size: 0;
+  text-shadow: 0 1px 0 #000;
+}
+.tc-edit-nudge { display: inline-flex; align-items: center; gap: 4px; }
+.tc-edit-actions { display: inline-flex; align-items: center; gap: 6px; }
+.tc-edit-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-block-size: max(36px, var(--target-size, 24px)); min-inline-size: max(36px, var(--target-size, 24px));
+  padding: 5px 12px; margin: 0; border-radius: 7px; cursor: pointer; touch-action: manipulation;
+  font: italic 600 .86rem/1 var(--mb-serif); color: #fff;
+  background: linear-gradient(180deg, #16336e, #091736); border: 1.5px solid var(--mb-edge);
+  box-shadow: 0 0 0 1px #000; text-shadow: 0 1px 0 #000;
+}
+.tc-edit-btn.tc-edit-arrow { font: 700 .82rem/1 var(--mb-sans); padding: 5px 8px; }
+.tc-edit-btn.primary { background: linear-gradient(180deg, #2d70ea, #123382); border-color: #9cc2ff; }
+.tc-edit-btn.secondary { background: linear-gradient(#0a1428, #03060f); color: var(--mb-dim); border-color: rgb(228 238 252 / .48); }
+.tc-edit-btn:active { transform: scale(.94); }
+
+/* Safari zoom recovery banner (play.html & pad.html) */
+html.mb-zoomed, html.mb-zoomed body, html.mb-zoomed body * {
+  touch-action: manipulation !important;
+  touch-action: pinch-zoom !important;
+}
+#zoom-note {
+  position: fixed; left: 0; top: 0; z-index: 70; width: 100%; transform-origin: 0 0; pointer-events: none;
+  display: flex; justify-content: center; padding: max(8px, env(safe-area-inset-top, 0px)) 10px 0;
+}
+#zoom-note[hidden] { display: none; }
+#zoom-note span {
+  padding: 8px 14px; border-radius: 8px; background: rgb(10 18 40 / .95); border: 1.5px solid #ffd27a;
+  color: #fff3d6; font: italic .9rem/1.3 var(--mb-serif); box-shadow: 0 6px 18px rgb(0 0 0 / .6);
+}
+
+html[lang="ja"] .tc-edit-title,
+html[lang="ja"] .tc-edit-btn,
+html[lang="ja"] #zoom-note span { font-style: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-8key, .tc-shoulder, .tc-sp-btn, .tc-sp-facing, .tc-edit-btn { transition: none; }
+  .tc-8key.active, .tc-shoulder.active, .tc-sp-btn.active, .tc-edit-btn:active { transform: none; }
+}

@@ -286,10 +286,10 @@
     box-shadow: 0 0 0 1px #000, 0 4px 14px rgb(0 0 0 / .6);
     --mb-btn: 1.2rem; --mb-btn-fs: .66rem; --mb-btn-bw: 1.25px;
     animation: mb-drop-in .25s ease-out backwards; transition: opacity .4s ease-out; }
-  body.mobile.mobile-portrait #mobile-tip:not([hidden]) { top: calc(100% + 8px); }
+  body.mobile.mobile-portrait #mobile-tip:not([hidden]) { top: auto; bottom: 8px; }
   #mobile-tip .mt-sep { margin: 0 3px; color: var(--mb-dim); }
   #mobile-tip.out { opacity: 0; }
-  body.ended #mobile-tip, body.tc-overlay-hidden #mobile-tip { display: none !important; }
+  body.ended #mobile-tip, body.tc-overlay-hidden #mobile-tip, body.tc-editing-layout #mobile-tip { display: none !important; }
   @media (prefers-reduced-motion: reduce) { body.mobile #mobile-tip:not([hidden]) { animation: none; transition: none; } }
 
   /* Full-bleed modal page overlays on phones */
@@ -365,12 +365,33 @@
     height: calc(100% - 44px); display: flex; align-items: flex-end; }
   body.mobile.mobile-landscape .tc-left { width: var(--gutter-l, min(40vw, 152px)); justify-content: flex-start; padding: 0 0 6px 0; }
   body.mobile.mobile-landscape .tc-right { width: var(--gutter-r, min(44vw, 152px)); justify-content: flex-end; padding: 0 0 6px 0; }
-  body.mobile.mobile-landscape .tc-dpad { transform-origin: bottom left;
-    transform: scale(min(var(--tc-scale, 1), var(--tc-max-l, 1))); }
+  body.mobile.mobile-landscape .tc-dpad,
+  body.mobile.mobile-landscape .tc-8pad { transform-origin: bottom left;
+    transform: translate3d(var(--tc-lx, 0px), var(--tc-ly, 0px), 0) scale(min(var(--tc-scale, 1), var(--tc-max-l, 1))); }
   body.mobile.mobile-landscape .tc-cluster { transform-origin: bottom right;
-    transform: scale(min(var(--tc-scale, 1), var(--tc-max-r, 1))); }
+    transform: translate3d(var(--tc-rx, 0px), var(--tc-ry, 0px), 0) scale(min(var(--tc-scale, 1), var(--tc-max-r, 1))); }
   body.mobile.mobile-landscape .tc-stick-base {
     transform: translate(-50%, -50%) scale(min(var(--tc-scale, 1), var(--tc-max-l, 1))); }
+  body.mobile.mobile-landscape .tc-shoulders {
+    position: absolute; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right));
+    top: calc(max(6px, env(safe-area-inset-top)) + 44px); z-index: 16;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  body.mobile.mobile-landscape.mobile-tight-gutter .tc-shoulders {
+    top: calc(max(6px, env(safe-area-inset-top)) + 84px); }
+  body.mobile.mobile-landscape .tc-shoulder-l { width: min(var(--gutter-l, 128px), 130px); }
+  body.mobile.mobile-landscape .tc-shoulder-r { width: min(var(--gutter-r, 128px), 130px); }
+  body.mobile.mobile-landscape .tc-specials {
+    position: absolute; left: max(8px, env(safe-area-inset-left));
+    top: calc(max(6px, env(safe-area-inset-top)) + 46px); z-index: 16;
+    width: min(var(--gutter-l, 146px), 148px); pointer-events: auto;
+    transform-origin: top left;
+    transform: translate3d(var(--tc-sx, 0px), var(--tc-sy, 0px), 0) scale(min(1, var(--tc-max-l, 1))); }
+  body.mobile.mobile-landscape #touch-layer[data-shoulders="on"] .tc-specials {
+    top: calc(max(6px, env(safe-area-inset-top)) + 92px); }
+  body.mobile.mobile-landscape.mobile-tight-gutter .tc-specials {
+    top: calc(max(6px, env(safe-area-inset-top)) + 84px); }
+  body.mobile.mobile-landscape.mobile-tight-gutter #touch-layer[data-shoulders="on"] .tc-specials {
+    top: calc(max(6px, env(safe-area-inset-top)) + 130px); }
 
   /* Portrait mode */
   body.mobile.mobile-portrait #stage { display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
@@ -386,16 +407,28 @@
   body.mobile.mobile-portrait #screen { flex: none; width: 100%; place-items: center; background: #000; }
   body.mobile.mobile-portrait #canvas { box-shadow: none; border-bottom: 1px solid rgb(228 238 252 / .24); }
   body.mobile.mobile-portrait #touch-layer { position: relative; flex: 1; width: 100%; min-height: 0; z-index: 15;
-    display: flex; justify-content: space-between; align-items: center; gap: 6px;
-    padding: 10px max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr;
+    align-items: center; align-content: stretch; gap: 6px;
+    padding: 8px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     background:
       radial-gradient(ellipse 90% 80% at 50% 0%, rgb(32 82 184 / .28), transparent 72%),
       linear-gradient(180deg, rgb(8 16 36 / .8), rgb(3 7 16 / .95)); }
-  body.mobile.mobile-portrait .tc-zone { flex: 1; height: 100%; position: relative; touch-action: none;
+  body.mobile.mobile-portrait .tc-shoulders { grid-column: 1 / -1; grid-row: 1;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; }
+  body.mobile.mobile-portrait .tc-shoulder { flex: 0 1 46%; max-width: 152px; }
+  body.mobile.mobile-portrait .tc-specials { grid-column: 1 / -1; grid-row: 2; justify-self: center;
+    width: min(100%, 340px); transform: translate3d(var(--tc-sx, 0px), var(--tc-sy, 0px), 0); }
+  /* A short screen (lib/touch-controls.js, placeSpecials): under a row of its own the buttons
+     would not fit, so the strip sits above the direction pad and the buttons keep both rows. */
+  body.mobile.mobile-portrait #touch-layer[data-specials-place="side"] .tc-specials { grid-column: 1; justify-self: stretch; width: auto; }
+  body.mobile.mobile-portrait #touch-layer[data-specials-place="side"] .tc-right { grid-row: 2 / 4;
+    align-items: safe center; } /* taller than the room there is: from the top down, not up over the shoulder buttons */
+  body.mobile.mobile-portrait .tc-zone { height: 100%; position: relative; touch-action: none;
     display: flex; align-items: center; min-width: 0; }
-  body.mobile.mobile-portrait .tc-left { justify-content: flex-start; padding-left: 4px; }
-  body.mobile.mobile-portrait .tc-right { justify-content: flex-end; padding-right: 4px; }
-  body.mobile.mobile-portrait .tc-dpad { transform-origin: center left; }
+  body.mobile.mobile-portrait .tc-left { grid-column: 1; grid-row: 3; justify-content: flex-start; padding-left: 4px; }
+  body.mobile.mobile-portrait .tc-right { grid-column: 2; grid-row: 3; justify-content: flex-end; padding-right: 4px; }
+  body.mobile.mobile-portrait .tc-dpad,
+  body.mobile.mobile-portrait .tc-8pad { transform-origin: center left; }
   body.mobile.mobile-portrait .tc-cluster { transform-origin: center right; }
   body.mobile.mobile-portrait #mobile-rotate-hint:not([hidden]) {
     display: flex; align-items: center; justify-content: center; gap: 10px; flex: none; width: 100%;
@@ -413,8 +446,8 @@
   #touch-layer[data-macros="none"] .tc-macros,
   #touch-layer[data-macros="none"] .tc-btn[data-group="dash"] { display: none; }
 
-  .tc-dpad { --dpad: clamp(120px, 34vmin, 146px); width: var(--dpad); height: var(--dpad); flex: none;
-    transform: scale(var(--tc-scale)); will-change: transform; }
+  .tc-dpad, .tc-8pad { --dpad: clamp(120px, 34vmin, 146px); width: var(--dpad); height: var(--dpad); flex: none;
+    transform: translate3d(var(--tc-lx, 0px), var(--tc-ly, 0px), 0) scale(var(--tc-scale)); will-change: transform; }
   .tc-dpad-ring { position: relative; width: 100%; height: 100%; border-radius: 50%;
     background:
       radial-gradient(circle at 50% 45%, rgb(16 36 78 / .86) 0%, rgb(7 15 34 / .92) 66%, rgb(3 7 16 / .96) 100%);
@@ -472,7 +505,7 @@
 
   /* Right thumb: Act Cadenza 5-button + Dash jewel cluster + optional A+B+C Heat/Spark bar */
   .tc-cluster { --btn: clamp(44px, 11.8vmin, 52px); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex: none;
-    transform: scale(var(--tc-scale)); will-change: transform; }
+    position: relative; transform: translate3d(var(--tc-rx, 0px), var(--tc-ry, 0px), 0) scale(var(--tc-scale)); will-change: transform; }
   .tc-macros { display: flex; justify-content: stretch; width: calc(var(--btn) * 3 + 12px); }
   .tc-macro { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
     min-height: 38px; padding: 4px 8px; border-radius: 999px;
@@ -536,7 +569,8 @@
   body.mobile.mobile-portrait #touch-layer[data-layout="arcade"] .tc-face { gap: 11px 7px; }
   body.mobile.mobile-portrait #touch-layer[data-layout="arcade"] .tc-macros { width: calc(var(--btn) * 3 + 14px); }
   @media (max-width: 350px) {
-    body.mobile.mobile-portrait .tc-dpad { --dpad: 112px; }
+    body.mobile.mobile-portrait .tc-dpad,
+    body.mobile.mobile-portrait .tc-8pad { --dpad: 112px; }
     body.mobile.mobile-portrait #touch-layer[data-layout="arcade"] .tc-cluster { --btn: 44px; }
     body.mobile.mobile-portrait #touch-layer[data-layout="arcade"] .tc-face { gap: 8px 4px; }
     body.mobile.mobile-portrait #touch-layer[data-layout="arcade"] .tc-macros { width: calc(var(--btn) * 3 + 8px); }
@@ -588,6 +622,12 @@
   .md-seg button[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #3274f0, #163d94); text-shadow: 0 1px 0 #000; }
   .md-slider { width: 130px; accent-color: #3b82ff; }
   .md-pad-note { margin: 0; font: italic .76rem/1.3 var(--mb-serif); color: #9ce6b8; }
+  .md-touch-hint { margin: 0; font: italic .74rem/1.35 var(--mb-serif); color: var(--mb-dim); }
+  .md-adjust-btn { width: 100%; min-block-size: 42px; padding: 7px 12px; margin: 2px 0 0; border-radius: 6px;
+    font: italic 600 .9rem/1.2 var(--mb-serif); color: #fff; cursor: pointer;
+    background: linear-gradient(90deg, rgb(32 82 184 / .55), rgb(8 18 42 / .94) 85%);
+    border: 1.5px solid var(--mb-edge); box-shadow: 0 0 0 1px #000; text-shadow: 0 1px 0 #000; }
+  .md-adjust-btn:disabled { opacity: .45; cursor: default; }
   .md-basics { padding: 8px 10px; background: rgb(0 0 0 / .42); border: 1px solid rgb(228 238 252 / .22); border-radius: 8px; }
   .md-basics summary { cursor: pointer; font: italic 600 .88rem/1.3 var(--mb-serif); color: #fff; }
   .md-basics dl { display: flex; flex-direction: column; margin: 8px 0 0;
@@ -673,6 +713,8 @@
   html[lang="ja"] .md-sec h2,
   html[lang="ja"] .md-row,
   html[lang="ja"] .md-pad-note,
+  html[lang="ja"] .md-touch-hint,
+  html[lang="ja"] .md-adjust-btn,
   html[lang="ja"] .md-basics summary,
   html[lang="ja"] .md-basics dt,
   html[lang="ja"] .pd-head h1,
@@ -692,6 +734,7 @@
 <script type="module" src="play.js"></script>
 </head>
 <body class="play">
+<div id="zoom-note" role="status" hidden><span data-i18n="pad.zoomNote">Zoomed in. Pinch with two fingers to zoom back out.</span></div>
 <div id="safe-probe" aria-hidden="true" style="position:fixed;inset:auto;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
 <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true" focusable="false">
   <symbol id="mb-arr" viewBox="0 0 12 12"><path d="M1.2 4.6 H6.2 V2.3 L11 6 L6.2 9.7 V7.4 H1.2 Z" fill="currentColor"/></symbol>
@@ -820,6 +863,7 @@
         <span data-i18n="play.mdLeftThumb">Left thumb</span>
         <div class="md-seg" role="group" aria-label="Left thumb style" data-i18n-aria="play.mdLeftThumbAria">
           <button type="button" data-tc-mode="dpad" aria-pressed="true" data-i18n="play.mdDpad">D-Pad</button>
+          <button type="button" data-tc-mode="8btn" aria-pressed="false" data-i18n="play.md8Btn">8-Btn</button>
           <button type="button" data-tc-mode="stick" aria-pressed="false" data-i18n="play.mdStick">Stick</button>
         </div>
       </div>
@@ -836,6 +880,21 @@
           <button type="button" data-tc-macros="all" aria-pressed="true" data-i18n="play.mdAll">All</button>
           <button type="button" data-tc-macros="dash" aria-pressed="false" data-i18n="play.mdDash">Dash</button>
           <button type="button" data-tc-macros="none" aria-pressed="false" data-i18n="play.mdFiveBtn">5-Btn</button>
+        </div>
+      </div>
+      <div class="md-row">
+        <span data-i18n="play.mdSpecials">Specials (SP/EX/AD)</span>
+        <div class="md-seg" role="group" aria-label="Simple special attack buttons" data-i18n-aria="play.mdSpecialsAria">
+          <button type="button" data-tc-specials="on" aria-pressed="true" data-i18n="common.on">On</button>
+          <button type="button" data-tc-specials="off" aria-pressed="false" data-i18n="common.off">Off</button>
+        </div>
+      </div>
+      <p class="md-touch-hint" data-i18n="play.mdTouchHint">SP/EX follow your direction: neutral 236, forward 623, back 214, down 22. AD fires Arc Drive.</p>
+      <div class="md-row">
+        <span data-i18n="play.mdShoulders">L/R shoulders</span>
+        <div class="md-seg" role="group" aria-label="L and R shoulder triggers" data-i18n-aria="play.mdShouldersAria">
+          <button type="button" data-tc-shoulders="off" aria-pressed="true" data-i18n="common.off">Off</button>
+          <button type="button" data-tc-shoulders="on" aria-pressed="false" data-i18n="common.on">On</button>
         </div>
       </div>
       <div class="md-row">
@@ -859,6 +918,7 @@
         <span data-i18n="play.mdHaptics">Haptic feedback</span>
         <input type="checkbox" id="md-tc-haptics" checked>
       </label>
+      <button type="button" class="md-adjust-btn" id="md-tc-adjust" data-i18n="play.mdAdjustLayout" data-i18n-aria="play.mdAdjustLayoutAria">Adjust layout</button>
     </section>
     <details class="md-basics">
       <summary data-i18n="play.mdBasicsSummary">Basics — Quick Move Reference</summary>
