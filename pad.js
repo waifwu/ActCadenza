@@ -67,7 +67,10 @@ let connectedNow = false;
 let pendingAutoFs = false;
 let userExitedFs = false;
 let autoEnteredFs = false;
+let enteringAutoFs = false;
 let fsInFlight = false;
+let touch = null;
+let specials = null;
 
 const syncFsBtn = () => {
   if (!canFs) return;
@@ -78,11 +81,13 @@ const syncFsBtn = () => {
 async function enterFullscreen(auto = false) {
   if (!canFs || isFs() || fsInFlight) return false;
   fsInFlight = true;
+  enteringAutoFs = auto;
   try {
     if (rootEl.requestFullscreen) await rootEl.requestFullscreen({ navigationUI: 'hide' });
     else if (rootEl.webkitRequestFullscreen) rootEl.webkitRequestFullscreen();
     if (isFs()) {
       autoEnteredFs = auto;
+      enteringAutoFs = false;
       pendingAutoFs = false;
       return true;
     }
@@ -90,6 +95,7 @@ async function enterFullscreen(auto = false) {
   } catch {
     // Most mobile browsers require fresh user activation for requestFullscreen: keep armed so
     // the very next touch on the controller completes fullscreen seamlessly.
+    enteringAutoFs = false;
     if (auto) pendingAutoFs = true;
     return false;
   } finally {
@@ -153,7 +159,10 @@ if (canFs) {
     if (!on) {
       if (isLandscape() && autoEnteredFs) userExitedFs = true;
       autoEnteredFs = false;
+      enteringAutoFs = false;
     } else {
+      autoEnteredFs = enteringAutoFs;
+      enteringAutoFs = false;
       pendingAutoFs = false;
     }
     syncFsBtn();
@@ -221,7 +230,13 @@ const renderState = ({ player, state, rttMs, error }) => {
   const wasConnected = connectedNow;
   connectedNow = state === 'p2p' || state === 'lan';
   if (connectedNow && !wasConnected) maybeAutoFullscreen();
-  if (!connectedNow) pendingAutoFs = false;
+  if (!connectedNow) {
+    pendingAutoFs = false;
+    if (wasConnected || state === 'kicked' || state === 'replaced' || state === 'nodirect' || state === 'error') {
+      if (touch) touch.releaseAll();
+      if (specials) specials.releaseAll();
+    }
+  }
 
   if (state !== 'waiting') { clearTimeout(waitHint); waitHint = 0; }
   if (state === 'error' || state === 'kicked' || state === 'replaced' || state === 'nodirect') {
@@ -260,7 +275,7 @@ const syncMask = () => {
   client.setMask(macroActive ? macroMask : (touchMask | chordMask));
 };
 
-const touch = attachTouchControls({
+touch = attachTouchControls({
   onState: (mask) => {
     touchMask = mask;
     syncMask();
@@ -556,7 +571,7 @@ function mountSpecialDeck() {
   };
 }
 
-const specials = mountSpecialDeck();
+specials = mountSpecialDeck();
 
 $('pad-pause').addEventListener('pointerdown', (e) => {
   e.preventDefault();

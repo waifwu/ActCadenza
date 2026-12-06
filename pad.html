@@ -12,6 +12,10 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="game.css">
+<link rel="modulepreload" href="pad.js">
+<link rel="modulepreload" href="lib/touch-controls.js">
+<link rel="modulepreload" href="lib/controls-model.js">
+<link rel="modulepreload" href="lib/remote-pad.js">
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
@@ -391,6 +395,11 @@
     font: 600 .78rem/1 var(--mb-sans); color: var(--mb-dim); background: #071022; cursor: pointer; }
   .ps-seg button:last-child { border-right: 0; }
   .ps-seg button[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #3274f0, #163d94); }
+  @media (prefers-reduced-motion: reduce) {
+    .pad-btn, .sp-face-btn, .sp-btn, .tc-btn, .tc-macro, .tc-dir, .tc-dpad-nub { transition: none; }
+    .pad-btn:active, .sp-face-btn:active, .sp-btn.active, .tc-macro.active, .tc-dir.active { transform: none; }
+    .tc-btn.active { transform: translate(var(--tx, 0px), var(--ty, 0px)); }
+  }
 </style>
 <script type="module" src="pad.js"></script>
 </head>

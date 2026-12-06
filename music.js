@@ -70,7 +70,7 @@ function archive(f) {
 }
 
 async function loadTracks() {
-  const resp = await fetch(manifestUrl, { cache: 'no-store' });
+  const resp = await fetch(manifestUrl, { cache: 'no-cache' });
   if (!resp.ok) throw new Error(`cannot read the bundle's file list (HTTP ${resp.status})`);
   const files = (await resp.json()).files || [];
   const f = files.find((x) => x.path.toLowerCase() === ARCHIVE_PATH.toLowerCase());
