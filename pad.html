@@ -13,9 +13,10 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="game.css">
 <style>
+  *, *::before, *::after { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
   body.pad-page {
-    display: flex; flex-direction: column; height: 100dvh; width: 100vw;
+    display: flex; flex-direction: column; height: 100dvh; width: 100dvw; max-width: 100%;
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     background:
       radial-gradient(ellipse 90% 80% at 50% 20%, rgb(30 76 178 / .35), transparent 72%),
@@ -28,17 +29,23 @@
   }
   body.pad-page * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
-  /* Slim top HUD */
+  /* Slim top HUD — container-query adaptive so portrait never overflows even with latency shown */
   .pad-hud {
-    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+    flex: none; width: 100%; container: pad-hud / inline-size;
+    padding: max(6px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 6px max(10px, env(safe-area-inset-left, 0px));
     background: linear-gradient(180deg, rgb(6 12 28 / .92), rgb(4 8 18 / .72));
     border-bottom: 1.5px solid rgb(228 238 252 / .28); z-index: 20;
   }
-  .pad-hud-l, .pad-hud-r { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .pad-hud-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+    width: 100%; min-inline-size: 0;
+  }
+  .pad-hud-l { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-inline-size: 0; }
+  .pad-hud-r { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
   .pad-slot {
-    display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; margin: 0;
-    font: 700 .8rem/1 var(--mb-sans); letter-spacing: .1em; color: #fff; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: none;
+    min-block-size: 32px; min-inline-size: 36px; padding: 4px 10px; margin: 0;
+    font: 700 .8rem/1 var(--mb-sans); letter-spacing: .08em; color: #fff; cursor: pointer;
     border-radius: 6px; border: 1.5px solid #9cc2ff; box-shadow: 0 0 0 1px #000;
     background: linear-gradient(180deg, #2d70ea, #123382); text-shadow: 0 1px 0 #000;
     touch-action: manipulation;
@@ -48,11 +55,14 @@
     background: linear-gradient(180deg, #c92d52, #6f122a);
   }
   .pad-pill {
-    display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;
+    display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-inline-size: 0; max-inline-size: 100%;
+    min-block-size: 32px; padding: 4px 9px;
     font: 600 .74rem/1 var(--mb-mono); font-variant-numeric: tabular-nums; color: #dce8ff;
     background: rgb(4 9 22 / .78); border: 1.5px solid rgb(228 238 252 / .34); border-radius: 6px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; overflow: hidden;
   }
+  #pad-status { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+  .pad-status-compact { display: none; }
   .pad-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: #f2c46b; box-shadow: 0 0 6px rgb(242 196 107 / .75); }
   .pad-pill[data-state="p2p"] .pad-dot,
   .pad-pill[data-state="lan"] .pad-dot { background: #6ee7a8; box-shadow: 0 0 7px rgb(110 231 168 / .85); }
@@ -64,18 +74,36 @@
   .pad-pill[data-state="error"] .pad-dot { background: #ff5a6e; box-shadow: 0 0 7px rgb(255 90 110 / .85); }
 
   .pad-btn {
-    display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; margin: 0;
-    font: italic 600 .86rem/1 var(--mb-serif); color: #fff; cursor: pointer; touch-action: manipulation;
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    min-block-size: 32px; min-inline-size: 32px; padding: 4px 10px; margin: 0;
+    font: italic 600 .85rem/1 var(--mb-serif); color: #fff; cursor: pointer; touch-action: manipulation;
     background: linear-gradient(180deg, #0e1e42, #040814); border: 1.5px solid var(--mb-edge); border-radius: 6px;
     box-shadow: 0 0 0 1px #000; text-shadow: 0 1px 0 #000; white-space: nowrap;
   }
+  .pad-btn[hidden] { display: none; }
   .pad-btn:active { transform: scale(.94); }
+
+  /* Compact HUD layout in narrow / portrait widths: keeps P1 + status+ms + buttons cleanly on one row */
+  @container pad-hud (inline-size < 460px) {
+    .pad-hud-bar { gap: 4px; }
+    .pad-hud-l, .pad-hud-r { gap: 4px; }
+    .pad-slot { padding: 4px 8px; min-inline-size: 32px; font-size: .74rem; }
+    .pad-pill { padding: 4px 7px; gap: 5px; font-size: .7rem; }
+    .pad-btn { padding: 4px 8px; font-size: .78rem; }
+    .pad-status-full { display: none; }
+    .pad-status-compact { display: inline; }
+  }
+  @container pad-hud (inline-size < 340px) {
+    .pad-slot { padding: 3px 6px; min-inline-size: 28px; }
+    .pad-pill { padding: 3px 6px; font-size: .66rem; }
+    .pad-btn { padding: 3px 6px; min-inline-size: 28px; font-size: .74rem; }
+  }
 
   /* Full-screen touch deck */
   #touch-layer {
     position: relative; flex: 1; min-height: 0; width: 100%;
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 8px max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    padding: 6px max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
     --tc-scale: 1; --tc-opacity: 1; opacity: var(--tc-opacity);
   }
   #touch-layer[data-mode="stick"] .tc-dpad { display: none; }
@@ -84,11 +112,11 @@
   #touch-layer[data-macros="none"] .tc-macros,
   #touch-layer[data-macros="none"] .tc-btn[data-group="dash"] { display: none; }
 
-  .tc-zone { flex: 1; height: 100%; position: relative; touch-action: none; display: flex; align-items: center; min-width: 0; }
-  .tc-left { justify-content: flex-start; padding-left: clamp(4px, 3vw, 28px); }
-  .tc-right { justify-content: flex-end; padding-right: clamp(4px, 3vw, 28px); }
+  .tc-zone { flex: 1 1 0; height: 100%; position: relative; touch-action: none; display: flex; align-items: center; min-width: 0; }
+  .tc-left { justify-content: flex-start; padding-left: clamp(2px, 1.5vw, 18px); }
+  .tc-right { justify-content: flex-end; padding-right: clamp(2px, 1.5vw, 18px); }
 
-  .tc-dpad { --dpad: clamp(148px, 44vmin, 198px); width: var(--dpad); height: var(--dpad); flex: none;
+  .tc-dpad { --dpad: clamp(138px, 41vmin, 194px); width: var(--dpad); height: var(--dpad); flex: none;
     transform-origin: center left; transform: scale(var(--tc-scale)); will-change: transform; }
   .tc-dpad-ring { position: relative; width: 100%; height: 100%; border-radius: 50%;
     background: radial-gradient(circle at 50% 45%, rgb(16 36 78 / .88) 0%, rgb(7 15 34 / .94) 66%, rgb(3 7 16 / .98) 100%);
@@ -126,7 +154,7 @@
   .tc-dpad-ring.held .tc-dpad-nub { transition: none; }
   .tc-dpad-ring.held .tc-dpad-nub::after { opacity: 1; }
 
-  .tc-stick-base { position: absolute; left: 45%; top: 52%; width: clamp(134px, 40vmin, 174px); height: clamp(134px, 40vmin, 174px);
+  .tc-stick-base { position: absolute; left: 45%; top: 52%; width: clamp(130px, 38vmin, 170px); height: clamp(130px, 38vmin, 170px);
     transform: translate(-50%, -50%) scale(var(--tc-scale)); border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, rgb(10 22 48 / .38) 0%, rgb(4 10 24 / .64) 100%);
     border: 2px dashed rgb(228 238 252 / .38); box-shadow: inset 0 0 14px rgb(0 0 0 / .5);
@@ -139,11 +167,11 @@
     background: radial-gradient(circle at 36% 30%, #4b8eff 0%, #174099 60%, #071433 100%);
     border: 2px solid rgb(240 246 255 / .9); box-shadow: 0 0 0 1px #000, 0 4px 12px rgb(0 0 0 / .75); }
 
-  .tc-cluster { --btn: clamp(54px, 16.5vmin, 72px); display: flex; flex-direction: column; align-items: flex-end; gap: 12px; flex: none;
+  .tc-cluster { --btn: clamp(50px, 15.5vmin, 70px); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex: none;
     transform-origin: center right; transform: scale(var(--tc-scale)); will-change: transform; }
   .tc-macros { display: flex; justify-content: stretch; width: calc(var(--btn) * 3 + 18px); }
   .tc-macro { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: 42px; padding: 5px 10px; border-radius: 999px;
+    min-height: 40px; padding: 5px 10px; border-radius: 999px;
     background: linear-gradient(90deg, rgb(38 88 196 / .68), rgb(16 32 70 / .94) 52%, rgb(118 22 44 / .72));
     border: 1.5px solid rgb(245 232 196 / .86);
     box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgb(255 255 255 / .16), 0 4px 12px rgb(0 0 0 / .55);
@@ -158,7 +186,7 @@
   .tc-macro.active::after { opacity: 1; }
 
   .tc-face { display: grid; grid-template-columns: repeat(3, var(--btn));
-    grid-template-areas: "a b c" "d q dash"; gap: 12px 9px; padding: 6px 0; }
+    grid-template-areas: "a b c" "d q dash"; gap: 10px 8px; padding: 4px 0; }
   .tc-btn { width: var(--btn); height: var(--btn); font-size: calc(var(--btn) * .42); border-width: 2px;
     transform: translate(var(--tx, 0px), var(--ty, 0px));
     box-shadow: 0 0 0 1.5px #000, inset 0 2px 3px rgb(255 255 255 / .3), 0 6px 16px rgb(0 0 0 / .6);
@@ -178,10 +206,10 @@
   .tc-btn.active { transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(.92); }
   .tc-btn.active::after { opacity: 1; }
 
-  #touch-layer[data-layout="arc"] .tc-cluster { --btn: clamp(54px, 16vmin, 72px); gap: 11px; }
-  #touch-layer[data-layout="arc"] .tc-macros { width: calc(var(--btn) * 2 + 22px); }
+  #touch-layer[data-layout="arc"] .tc-cluster { --btn: clamp(50px, 15.2vmin, 70px); gap: 10px; }
+  #touch-layer[data-layout="arc"] .tc-macros { width: calc(var(--btn) * 2 + 20px); }
   #touch-layer[data-layout="arc"] .tc-face { grid-template-columns: repeat(2, var(--btn));
-    grid-template-areas: "b c" "a d" "q dash"; gap: 10px 14px; padding: 2px 2px 6px 12px; }
+    grid-template-areas: "b c" "a d" "q dash"; gap: 10px 12px; padding: 2px 2px 6px 10px; }
   #touch-layer[data-layout="arc"] .tc-btn-b { --tx: 0px; --ty: 0px; }
   #touch-layer[data-layout="arc"] .tc-btn-c { --tx: 2px; --ty: 4px; }
   #touch-layer[data-layout="arc"] .tc-btn-a { --tx: -8px; --ty: 0px; }
@@ -189,23 +217,157 @@
   #touch-layer[data-layout="arc"] .tc-btn-q { --tx: -6px; --ty: 2px; }
   #touch-layer[data-layout="arc"] .tc-btn-dash { --tx: 0px; --ty: 6px; }
 
+  /* Center Special Attack & Action Deck (uses open middle space in landscape, upper band in portrait) */
+  .pad-specials {
+    flex: 0 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 7px;
+    width: clamp(190px, 34dvw, 300px); max-height: 100%; padding: 8px;
+    background: linear-gradient(180deg, rgb(9 20 46 / .74), rgb(4 9 22 / .84));
+    border: 1.5px solid rgb(228 238 252 / .26); border-radius: 12px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 8px 22px rgb(0 0 0 / .45);
+    touch-action: none; z-index: 5; container: sp-deck / inline-size;
+  }
+  body.pad-page[data-player="2"] .pad-specials {
+    background: linear-gradient(180deg, rgb(42 12 28 / .76), rgb(14 5 14 / .86));
+    border-color: rgb(255 186 202 / .28);
+  }
+  .pad-specials[hidden] { display: none; }
+
+  .sp-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; min-inline-size: 0;
+  }
+  .sp-face-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 1 1 auto; min-inline-size: 0;
+    min-block-size: 32px; padding: 4px 8px; margin: 0; border-radius: 7px; cursor: pointer;
+    font: 700 .72rem/1 var(--mb-sans); letter-spacing: .04em; color: #e4f0ff;
+    background: linear-gradient(180deg, #16336e, #091736); border: 1.5px solid rgb(156 194 255 / .62);
+    box-shadow: 0 0 0 1px #000; touch-action: manipulation; white-space: nowrap;
+  }
+  body.pad-page[data-player="2"] .sp-face-btn {
+    background: linear-gradient(180deg, #6e1834, #320918); border-color: rgb(255 166 184 / .62);
+  }
+  .sp-face-btn:active { transform: scale(.95); }
+  .sp-face-btn .mb-arr { --mb-arr: 11px; color: #8ec5ff; }
+  body.pad-page[data-player="2"] .sp-face-btn .mb-arr { color: #ffadc0; }
+
+  .sp-str {
+    display: inline-flex; flex: none; border: 1.5px solid rgb(228 238 252 / .48); border-radius: 7px;
+    overflow: hidden; box-shadow: 0 0 0 1px #000;
+  }
+  .sp-str button {
+    min-block-size: 32px; min-inline-size: 30px; padding: 4px 8px; margin: 0; border: 0;
+    border-right: 1px solid rgb(228 238 252 / .2); border-radius: 0; cursor: pointer;
+    font: 700 .72rem/1 var(--mb-sans); color: var(--mb-dim); background: #071022; touch-action: manipulation;
+  }
+  .sp-str button:last-child { border-right: 0; }
+  .sp-str button[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #2d70ea, #123382); text-shadow: 0 1px 0 #000; }
+  .sp-str button[data-str="C"][aria-pressed="true"] { background: linear-gradient(180deg, #d48918, #7a4208); color: #fff7df; }
+
+  .sp-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+  }
+  .sp-btn {
+    position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-block-size: 46px; padding: 5px 6px; margin: 0; border-radius: 9px; cursor: pointer; touch-action: none;
+    background: linear-gradient(180deg, rgb(20 44 94 / .86), rgb(8 18 42 / .94));
+    border: 1.5px solid rgb(188 214 252 / .46);
+    box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgb(255 255 255 / .14), 0 3px 8px rgb(0 0 0 / .45);
+    color: #fff; text-align: center; transition: transform .05s;
+  }
+  .sp-btn::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(180deg, rgb(64 134 252 / .92), rgb(24 68 168 / .92));
+    box-shadow: 0 0 0 1.5px #fff, 0 0 14px rgb(80 156 255 / .55); opacity: 0; transition: opacity .06s;
+  }
+  .sp-btn.active { transform: scale(.94); }
+  .sp-btn.active::after { opacity: 1; }
+
+  .sp-btn.sp-chord {
+    background: linear-gradient(180deg, rgb(24 58 88 / .84), rgb(8 24 38 / .94));
+    border-color: rgb(146 226 244 / .52);
+  }
+  .sp-btn.sp-def {
+    background: linear-gradient(180deg, rgb(32 62 56 / .84), rgb(10 26 24 / .94));
+    border-color: rgb(138 232 192 / .5);
+  }
+  .sp-btn.sp-super {
+    background: linear-gradient(135deg, rgb(148 34 64 / .9), rgb(52 16 42 / .95) 52%, rgb(166 106 20 / .88));
+    border-color: rgb(255 224 148 / .85);
+    box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgb(255 244 210 / .24), 0 4px 12px rgb(0 0 0 / .55);
+  }
+  .sp-btn.sp-super::after {
+    background: linear-gradient(135deg, rgb(224 54 92 / .95), rgb(232 156 32 / .95));
+    box-shadow: 0 0 0 1.5px #fff, 0 0 18px rgb(255 196 86 / .65);
+  }
+
+  .sp-name { font: italic 700 .8rem/1 var(--mb-serif); color: #fff; text-shadow: 0 1px 0 #000; letter-spacing: .01em; }
+  .sp-btn.sp-super .sp-name { color: #ffefc8; text-shadow: 0 0 8px rgb(255 192 70 / .5), 0 1px 0 #000; }
+  .sp-seq {
+    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    font: 700 .66rem/1 var(--mb-mono); color: #b9d4ff; --mb-arr: 10px;
+  }
+  .sp-seq .sp-key {
+    display: inline-grid; place-items: center; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 999px;
+    font: 700 .62rem/1 var(--mb-sans); color: #fff; background: rgb(32 82 184 / .9); border: 1px solid rgb(220 236 255 / .65);
+    margin-left: 2px;
+  }
+  .sp-seq .sp-key[data-k="A"] { background: #1e874b; }
+  .sp-seq .sp-key[data-k="B"] { background: #b87e14; }
+  .sp-seq .sp-key[data-k="C"] { background: #c4314b; }
+  .sp-seq .sp-key[data-k="D"] { background: #1e6cd9; }
+  .sp-seq .sp-key[data-k="EX"] { background: linear-gradient(180deg, #df3f5a, #91182c); border-color: #ffd88e; color: #fff6de; }
+
+  @container sp-deck (inline-size < 220px) {
+    .sp-bar { gap: 4px; }
+    .sp-face-btn { padding: 4px 6px; font-size: .66rem; }
+    .sp-str button { min-inline-size: 24px; padding: 4px 5px; font-size: .66rem; }
+    .sp-grid { gap: 5px; }
+    .sp-btn { min-block-size: 42px; padding: 4px; }
+    .sp-name { font-size: .74rem; }
+    .sp-seq { --mb-arr: 9px; font-size: .6rem; }
+  }
+
+  /* Compact landscape phones (e.g. 667x375): tighten padding/buttons so center deck never crowds D-pad/face */
+  @media (orientation: landscape) and (max-height: 410px) {
+    #touch-layer { padding: 4px max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
+    .pad-specials { gap: 5px; padding: 6px; }
+    .sp-btn { min-block-size: 42px; }
+  }
+  @media (orientation: landscape) and (max-width: 740px) {
+    .tc-dpad { --dpad: clamp(128px, 36vmin, 166px); }
+    .tc-cluster, #touch-layer[data-layout="arc"] .tc-cluster { --btn: clamp(46px, 14vmin, 60px); }
+    .pad-specials { width: clamp(178px, 32dvw, 240px); }
+  }
+
+  /* Portrait layout: Special Deck fills the open upper half cleanly; D-pad & face stay in bottom thumb zone */
   @media (orientation: portrait) {
-    .tc-dpad { --dpad: clamp(128px, 38vw, 164px); }
-    .tc-cluster, #touch-layer[data-layout="arc"] .tc-cluster { --btn: clamp(48px, 14vw, 62px); }
-    .tc-left { padding-left: 0; }
-    .tc-right { padding-right: 0; }
+    #touch-layer {
+      display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr;
+      align-items: center; align-content: stretch; gap: 8px 6px;
+      padding: 8px max(10px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+    }
+    .pad-specials {
+      grid-column: 1 / -1; grid-row: 1; width: 100%; max-width: 440px; justify-self: center;
+      padding: 8px; gap: 7px;
+    }
+    .pad-specials .sp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .pad-specials .sp-btn { min-block-size: 48px; padding: 5px 4px; }
+    .pad-specials .sp-btn.sp-super .sp-seq { gap: 1px; --mb-arr: 8.5px; }
+    .tc-left { grid-column: 1; grid-row: 2; padding-left: 0; }
+    .tc-right { grid-column: 2; grid-row: 2; padding-right: 0; }
+    .tc-dpad { --dpad: clamp(124px, 38dvw, 162px); }
+    .tc-cluster, #touch-layer[data-layout="arc"] .tc-cluster { --btn: clamp(46px, 13.5dvw, 60px); }
   }
 
   .pad-rotate-note {
-    flex: none; text-align: center; padding: 6px 12px max(8px, env(safe-area-inset-bottom));
-    font: italic .8rem/1.2 var(--mb-serif); color: var(--mb-dim);
+    flex: none; text-align: center; padding: 5px 12px max(7px, env(safe-area-inset-bottom, 0px));
+    font: italic .78rem/1.2 var(--mb-serif); color: var(--mb-dim);
     background: rgb(4 8 18 / .85); border-top: 1px solid rgb(228 238 252 / .14);
   }
   @media (orientation: landscape) { .pad-rotate-note { display: none; } }
 
   /* Reconnect / error banner */
   #pad-banner {
-    position: fixed; left: 12px; right: 12px; top: max(52px, calc(env(safe-area-inset-top) + 48px)); z-index: 30;
+    position: fixed; left: 12px; right: 12px; top: max(50px, calc(env(safe-area-inset-top, 0px) + 46px)); z-index: 30;
     margin: 0 auto; max-width: 440px; padding: 10px 14px; border-radius: 8px;
     background: rgb(10 18 40 / .95); border: 1.5px solid #ff8f8f; color: #ffe0e0;
     font: italic .9rem/1.35 var(--mb-serif); display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -216,16 +378,16 @@
   dialog:modal { overscroll-behavior: contain; }
   dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: rgb(4 10 24 / .72); }
   #pad-settings {
-    width: min(360px, 92vw); max-height: 88dvh; padding: 14px 16px;
+    width: min(360px, 92dvw); max-height: 88dvh; padding: 14px 16px;
     color: var(--mb-ink); background: linear-gradient(180deg, #0d1c3d, #050a18);
     border: 2px solid var(--mb-edge); border-radius: 10px; box-shadow: 0 18px 48px rgb(0 0 0 / .85);
   }
   .ps-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgb(228 238 252 / .2); }
-  .ps-head h1 { margin: 0; font: italic 600 1.05rem/1.2 var(--mb-serif); color: #fff; }
+  .ps-head h1 { margin: 0; font: italic 600 1.05rem/1.2 var(--mb-serif); color: #fff; text-wrap: balance; }
   .ps-body { display: flex; flex-direction: column; gap: 11px; }
   .ps-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: italic .88rem/1.2 var(--mb-serif); color: var(--mb-dim); }
   .ps-seg { display: inline-flex; border: 1.5px solid rgb(228 238 252 / .55); border-radius: 6px; overflow: hidden; }
-  .ps-seg button { margin: 0; min-height: 34px; padding: 6px 10px; border: 0; border-right: 1px solid rgb(228 238 252 / .25); border-radius: 0;
+  .ps-seg button { margin: 0; min-height: 36px; padding: 6px 10px; border: 0; border-right: 1px solid rgb(228 238 252 / .25); border-radius: 0;
     font: 600 .78rem/1 var(--mb-sans); color: var(--mb-dim); background: #071022; cursor: pointer; }
   .ps-seg button:last-child { border-right: 0; }
   .ps-seg button[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #3274f0, #163d94); }
@@ -238,17 +400,22 @@
 </svg>
 
 <header class="pad-hud">
-  <div class="pad-hud-l">
-    <button type="button" class="pad-slot" id="pad-slot" title="Tap to switch Player 1 / Player 2">P1</button>
-    <span class="pad-pill" id="pad-pill" data-state="connecting">
-      <span class="pad-dot" aria-hidden="true"></span>
-      <span id="pad-status">Connecting…</span>
-    </span>
-  </div>
-  <div class="pad-hud-r">
-    <button type="button" class="pad-btn" id="pad-pause">Pause</button>
-    <button type="button" class="pad-btn" id="pad-fs" hidden>Full</button>
-    <button type="button" class="pad-btn" id="pad-opts-btn" aria-label="Controller options">⚙</button>
+  <div class="pad-hud-bar">
+    <div class="pad-hud-l">
+      <button type="button" class="pad-slot" id="pad-slot" title="Tap to switch Player 1 / Player 2">P1</button>
+      <span class="pad-pill" id="pad-pill" data-state="connecting">
+        <span class="pad-dot" aria-hidden="true"></span>
+        <span id="pad-status">
+          <span class="pad-status-full">Connecting…</span>
+          <span class="pad-status-compact">Connecting…</span>
+        </span>
+      </span>
+    </div>
+    <div class="pad-hud-r">
+      <button type="button" class="pad-btn" id="pad-pause">Pause</button>
+      <button type="button" class="pad-btn" id="pad-fs" hidden>Full</button>
+      <button type="button" class="pad-btn" id="pad-opts-btn" aria-label="Controller options">⚙</button>
+    </div>
   </div>
 </header>
 
@@ -259,7 +426,7 @@
 
 <div id="touch-layer" aria-label="Phone controller"></div>
 
-<div class="pad-rotate-note">Turn phone sideways for a full-size fightpad</div>
+<div class="pad-rotate-note">Rotate sideways for fullscreen arcade layout</div>
 
 <dialog id="pad-settings" closedby="any" aria-labelledby="ps-title">
   <div class="ps-head">
@@ -272,6 +439,13 @@
       <div class="ps-seg" role="group" aria-label="Player slot">
         <button type="button" data-pad-player="1" aria-pressed="true">Player 1</button>
         <button type="button" data-pad-player="2" aria-pressed="false">Player 2</button>
+      </div>
+    </div>
+    <div class="ps-row">
+      <span>Special deck</span>
+      <div class="ps-seg" role="group" aria-label="Special attack buttons">
+        <button type="button" data-pad-specials="on" aria-pressed="true">On</button>
+        <button type="button" data-pad-specials="off" aria-pressed="false">Off</button>
       </div>
     </div>
     <div class="ps-row">
