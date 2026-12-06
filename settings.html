@@ -94,8 +94,13 @@
 
 <section aria-labelledby="host-h">
   <h2 id="host-h">This browser</h2>
-  <p class="help">Browser-port display and audio settings stored locally in this browser. URL parameters (<code>?scale=</code>, <code>?scaling=</code>, <code>?sound=</code>, <code>?audioLatency=</code>, <code>?mouse=</code>, <code>?lowlatency=</code>) override them.</p>
+  <p class="help">Browser-port display and audio settings stored locally in this browser. URL parameters (<code>?scale=</code>, <code>?scaling=</code>, <code>?sound=</code>, <code>?audioLatency=</code>, <code>?mouse=</code>, <code>?lowlatency=</code>, <code>?lang=</code>) override them.</p>
   <div class="grid">
+    <label for="language">Game text</label>
+    <span><select id="language">
+      <option value="en">English</option>
+      <option value="ja" lang="ja">日本語 (Japanese)</option>
+    </select> <span class="muted">(story, win quotes, character select and the pictures with words on them, from the game's original files; a few menu lines stay in English. Starts as Japanese where the browser's language is Japanese. Used from the game's next start)</span></span>
     <label for="scale" class="desk-only">Picture size</label>
     <select id="scale" class="desk-only">
       <option value="fit">Fit the window</option>

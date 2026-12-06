@@ -8,7 +8,7 @@ import { writeZip } from './lib/zip.js';
 import { isPhoneLike } from './lib/touch-controls.js';
 import { PORT_START_APP_CFG, parseAppCfg, buildAppCfg, portStartAppCfg } from './lib/appcfg.js';
 import {
-  HOST_DEFAULTS, defaultHostSettings, loadHostSettings, saveHostSettings, normalizeHostSettings, gameIsRunning,
+  HOST_DEFAULTS, defaultHostSettings, loadHostSettings, saveHostSettings, normalizeHostSettings, gameIsRunning, addressLanguage,
   settingsZipFiles, parseSettingsZip, ZIP_SETTINGS_NAME,
 } from './lib/settings-store.js';
 
@@ -113,6 +113,7 @@ function readForm() {
       screenMode: radio('screenMode'),
       mouse: $('mouse').checked,
       lowLatency: $('lowLatency').checked,
+      language: $('language').value,
     }),
   };
 }
@@ -133,6 +134,7 @@ function writeForm(s) {
     if (s.frameRate === undefined) $('gameSpeed').value = String(h.gameSpeed);
     $('mouse').checked = !!h.mouse;
     $('lowLatency').checked = !!h.lowLatency;
+    $('language').value = h.language;
   }
   updateDirty();
 }
@@ -159,6 +161,10 @@ async function load() {
     replays: await listReplayFiles(fs),
   }));
   const host = loadHostSettings();
+  // Over a game started with ?lang= in its address, the form starts from the language that game
+  // runs in: "Save and restart" restarts without the ?lang= (lib/controls-host.js), and saving
+  // something else must not change the language on the way.
+  if (embedded && addressLanguage(location.search)) host.language = addressLanguage(location.search);
   let app = null, appNote;
   if (r.app) {
     try { app = parseAppCfg(r.app.data); appNote = `app.cfg ${AREA_TEXT[r.app.area] || ''}.`; }

@@ -13,6 +13,8 @@
 //   audioLatency=MS      audio playout lag behind mix (default 25; 40 on touch)
 //   movie=skip|end|play  opening movie control (maps to MBR_MOVIE)
 //   lowlatency=1|0       a canvas shown without the page's compositing (Settings: Low latency)
+//   lang=en|ja           the game's own text (Settings: Game text; lib/language.js). Without it and
+//                        without a saved choice: Japanese where the browser's first language is
 //   touch=1|0            force phone/touch or desktop layout
 //   prefetch=0|1|rules   prefetch control
 //   traceReads=1         record game archive reads into window.mbrReadTrace
@@ -87,33 +89,42 @@ const STORAGE_NOTICES = {
   'flush-failed': 'Your progress could not be written to this browser\u2019s storage. The game keeps trying; if this stays, the device may be out of free space.',
 };
 
-function storageNotices() {
-  let failing = false;
-  const hide = () => {
-    const m = $('message');
-    if (m.dataset.about !== 'storage') return;
-    delete m.dataset.about;
-    m.hidden = true;
-    m.replaceChildren();
-  };
-  const notice = (text) => {
+// Notices above the game that the player can dismiss, each about one thing ('storage',
+// 'language'). One is shown at a time, in the order they came up, and the next shows when the
+// one in front is dismissed or no longer holds: a second notice does not wipe out the first.
+// An error message (show('error', ...)) is never replaced by one.
+const notices = (() => {
+  const waiting = new Map(); // about -> text
+  const paint = () => {
     const m = $('message');
     if (!m.hidden && m.classList.contains('error')) return;
+    const front = waiting.entries().next().value;
+    if (!front) {
+      if (m.dataset.about) { delete m.dataset.about; m.hidden = true; m.replaceChildren(); }
+      return;
+    }
+    const [about, text] = front;
     const dismiss = document.createElement('button');
     dismiss.type = 'button';
     dismiss.className = 'secondary';
     dismiss.textContent = 'Dismiss';
-    dismiss.addEventListener('click', () => { hide(); $('canvas').focus({ preventScroll: true }); });
+    dismiss.addEventListener('click', () => { drop(about); $('canvas').focus({ preventScroll: true }); });
     m.className = 'banner warn';
-    m.dataset.about = 'storage';
+    m.dataset.about = about;
     m.replaceChildren(text, ' ', dismiss);
     m.hidden = false;
   };
+  const drop = (about) => { if (waiting.delete(about)) paint(); };
+  return { raise(about, text) { waiting.set(about, text); paint(); }, drop, get waiting() { return [...waiting.keys()]; } };
+})();
+
+function storageNotices() {
+  let failing = false;
   return (kind, detail) => {
-    if (kind === 'flush-ok') { failing = false; hide(); return; }
+    if (kind === 'flush-ok') { failing = false; notices.drop('storage'); return; }
     console.warn(`[play] storage: ${detail}`);
     if (kind === 'flush-failed') { if (failing) return; failing = true; }
-    if (STORAGE_NOTICES[kind]) notice(STORAGE_NOTICES[kind]);
+    if (STORAGE_NOTICES[kind]) notices.raise('storage', STORAGE_NOTICES[kind]);
   };
 }
 
@@ -1440,6 +1451,24 @@ async function main() {
   const exePromise = fs.readAt(`${GUEST_DIR}\\${EXE_NAME}`, 0, fs.size(`${GUEST_DIR}\\${EXE_NAME}`));
   exePromise.catch(() => {});
 
+  // Game text in Japanese: 06.p's table without its English entries (lib/language.js). It has to
+  // be in place before the game reads that table as it starts; the blocks read for it here are
+  // ones the game reads then anyway, and the executable and the build go on loading meanwhile.
+  // If it cannot be done the game starts in English, whole.
+  const language = { asked: prefs.language, active: 'en', hidden: 0, error: null, get tableReads() { return fs.info.overlayReads; } };
+  window.mbrLanguage = language;
+  if (prefs.language === 'ja') {
+    try {
+      const { applyJapanese } = await import('./lib/language.js');
+      language.hidden = (await applyJapanese(fs, GUEST_DIR)).hidden;
+      language.active = 'ja';
+    } catch (e) {
+      language.error = String(e && e.message || e);
+      console.warn(`[play] language: Japanese text was not set up: ${language.error}`);
+      if (!params.get('run')) notices.raise('language', 'Japanese text could not be set up, so the game starts in English.');
+    }
+  }
+
   status(`Loading the game build (${buildName})…`);
   let createMbr;
   try {
@@ -1696,6 +1725,7 @@ async function main() {
     audio: audio.summary(),
     display: fullscreen.gameState,
     prefetched,
+    language: { asked: language.asked, active: language.active, hidden: language.hidden, error: language.error, tableReads: language.tableReads },
     musicAhead: host.musicAhead || 0,
     readTrace: window.mbrReadTrace,
   };
