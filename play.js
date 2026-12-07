@@ -133,12 +133,21 @@ const notices = (() => {
   return { raise(about, text) { waiting.set(about, text); paint(); }, drop, refresh: paint, get waiting() { return [...waiting.keys()]; } };
 })();
 
+// A failed write names the browser's error on the page (lib/vfs.js: "flush failed: name: message"),
+// so that a player can report it; only a quota error blames the device's free space.
 function storageNotices() {
   let failing = false;
   return (kind, detail) => {
     if (kind === 'flush-ok') { failing = false; notices.drop('storage'); return; }
     console.warn(`[play] storage: ${detail}`);
-    if (kind === 'flush-failed') { if (failing) return; failing = true; }
+    if (kind === 'flush-failed') {
+      if (failing) return;
+      failing = true;
+      const error = String(detail || '').replace(/^flush failed: /, '');
+      const key = /QuotaExceededError/.test(error) ? 'play.storageFull' : STORAGE_NOTICE_KEYS[kind];
+      notices.raise('storage', () => t(key, { error }));
+      return;
+    }
     if (STORAGE_NOTICE_KEYS[kind]) notices.raise('storage', () => t(STORAGE_NOTICE_KEYS[kind]));
   };
 }
