@@ -10,7 +10,11 @@ applyI18n(document, resolveUiLanguage());
 
 const $ = (id) => document.getElementById(id);
 const embedded = new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window;
-const toGame = (action) => window.parent.postMessage({ type: 'mbac-page', action }, location.origin);
+// A block body on purpose. Safari runs a call in tail position in module code as a proper tail
+// call, which drops this page's frame: the message then reached the game page with the game page
+// itself as its source, and lib/controls-host.js, which takes only the overlay's own messages,
+// ignored Close (WebKit 18.5 and 27; ActCadenza GitHub issue #1).
+const toGame = (action) => { window.parent.postMessage({ type: 'mbac-page', action }, location.origin); };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ARROW_DEG = { ArrowUp: -90, ArrowDown: 90, ArrowLeft: 180, ArrowRight: 0 };

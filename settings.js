@@ -25,7 +25,11 @@ const RANKING = `${GUEST_DIR}\\_Ranking.dat`;
 
 if (isPhoneLike()) document.documentElement.classList.add('phone');
 const embedded = new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window;
-const toGame = (action) => window.parent.postMessage({ type: 'mbac-page', action }, location.origin);
+// A block body on purpose. Safari runs a call in tail position in module code as a proper tail
+// call, which drops this page's frame: the message then reached the game page with the game page
+// itself as its source, and lib/controls-host.js, which takes only the overlay's own messages,
+// ignored Close (WebKit 18.5 and 27; ActCadenza GitHub issue #1).
+const toGame = (action) => { window.parent.postMessage({ type: 'mbac-page', action }, location.origin); };
 
 // Apply initial language before async storage reads so Japanese browsers never flash English.
 applyI18n(document, resolveUiLanguage());
