@@ -687,6 +687,48 @@ function trackGameReads(fs, host, trace) {
   };
 }
 
+// ------------------------------------------------------------ a fight's load
+// The game loads a fight in a scene of its own (the dword at 0x7ca584, which the main loop at
+// 0x44cc67 switches on; 1 is the fight), and leaves it when its loader thread has read both
+// characters and the stage:
+//   8   Arcade and VS: the VS screen, about 115 frames that end in black;
+//   13  the attract demo, from the title left alone: black, then "Now Loading..."
+// From a server that is 45 MB, 40 s at 10 Mbit/s, and the game holds its picture all along, with
+// nothing to tell it from a hang (ActCadenza issue #1: "the screen turns completely black and the
+// game gets stuck there"; the title "switches to the loading screen and gets stuck"). So when the
+// scene has run past its own screen and the loader is waiting for the network, the page's loading
+// screen (lib/loading-screen.js) takes the canvas's place until the fight appears, with what has
+// been downloaded since the scene began. With everything at hand the fight starts before then
+// (after 75 frames of scene 8 and 123 of scene 13 in a headless run), and the screen never shows.
+//
+// Waiting for the network: the game's reads have been waiting for a quarter of a second without
+// a break (host.readsPending, trackGameReads). A load that runs long for another reason gets the
+// screen as well, four seconds later.
+const GAME_SCENE = 0x7ca584;
+const FIGHT_LOAD_SCENES = new Map([[8, 130], [13, 60]]); // scene -> frames of its own screen to leave alone
+const FIGHT_LOAD_WAITING = 15;  // frames in a row with a read waiting: the network is what it waits for
+const FIGHT_LOAD_LATE = 240;    // frames past the scene's own screen after which the screen shows whatever the reason
+function fightLoading(host, loading) {
+  let since = -1, bytes = 0, waiting = 0, up = false; // since: the frame at which the loading scene began
+  return (frame) => {
+    const h = host.heap;
+    if (!h || h.length <= GAME_SCENE + 3) return;
+    const scene = h[GAME_SCENE] | (h[GAME_SCENE + 1] << 8) | (h[GAME_SCENE + 2] << 16) | (h[GAME_SCENE + 3] << 24);
+    const lead = FIGHT_LOAD_SCENES.get(scene);
+    if (lead === undefined) {
+      if (since >= 0) { since = -1; if (up) { up = false; loading.away(); } }
+      return;
+    }
+    if (since < 0) { since = frame; bytes = loading.count(); waiting = 0; }
+    waiting = host.readsPending > 0 ? waiting + 1 : 0;
+    const over = frame - since - lead;
+    if (!up && over >= 0 && (waiting >= FIGHT_LOAD_WAITING || over >= FIGHT_LOAD_LATE)) {
+      up = true;
+      loading.again(t('play.loadingFight'), bytes);
+    }
+  };
+}
+
 // ------------------------------------------------------------ ending screen
 const GAME_QUIT = /^(ExitProcess\(\d+\)|WM_QUIT)$/;
 
@@ -1783,7 +1825,9 @@ async function main() {
   let prefetched = null;
   const onFrame = host.onFrame;
   const keys = (cfg.keys || []).slice().sort((a, b) => a.frame - b.frame);
+  const watchFightLoad = fightLoading(host, loading);
   host.onFrame = (frame, presented, t, shown) => {
+    watchFightLoad(frame);
     if (firstFrame === null) {
       firstFrame = t;
       $('canvas').focus();
