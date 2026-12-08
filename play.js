@@ -1605,6 +1605,14 @@ async function main() {
   if (params.get('movie')) env.MBR_MOVIE = params.get('movie');
 
   const host = makeHost(fs, cfg);
+  // The browser can take the page's WebGL context away (iOS does when memory runs short, and
+  // after a GPU reset): the canvas then shows nothing while the game goes on, a black screen
+  // with the frame rate as before. The game cannot build its textures again, so the page says
+  // what happened instead (ActCadenza issue #1: a fight that went black at 59.5 fps).
+  $('canvas').addEventListener('webglcontextlost', () => {
+    console.error('[play] the WebGL context was lost');
+    show('error', t('play.errGraphicsLost'));
+  }, { once: true });
   if (cfg.persist !== false) {
     const writeNow = () => { if (!host.restarting) fs.flush().catch(() => {}); };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') writeNow(); });
